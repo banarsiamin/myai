@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  myai queue worker — launchd template (Mac par hamesha chalane ke liye)
+
+  Install:
+    1. Neeche __MYAI_DIR__ ko apne myai folder se badlo (jaise /Users/amin/myai)
+       aur __NODE_BIN__ ko `which node` ke output se (jaise /opt/homebrew/bin/node).
+    2. Env values bharo (API keys/tokens yahi rahenge — is file ko git me mat dalo
+       asli values ke saath; template hi commit karo).
+    3. cp templates/com.myai.queue.plist ~/Library/LaunchAgents/
+    4. launchctl load ~/Library/LaunchAgents/com.myai.queue.plist
+    5. Check: launchctl list | grep myai   aur   tail -f ~/Library/Logs/myai-queue.log
+  Band karna: launchctl unload ~/Library/LaunchAgents/com.myai.queue.plist
+
+  Note: Mac so jaye (sleep) to worker rukega; jaagne par due item 1-ghante gap
+  rule ke saath upload hoga. Lambe upload ke liye Mac ko charger par rakho.
+-->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.myai.queue</string>
+
+  <key>ProgramArguments</key>
+  <array>
+    <string>__NODE_BIN__</string>
+    <string>__MYAI_DIR__/backend/queue-worker.js</string>
+  </array>
+
+  <key>WorkingDirectory</key>
+  <string>__MYAI_DIR__</string>
+
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>PATH</key>
+    <string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin</string>
+    <!-- YouTube OAuth (YOUTUBE-OAUTH.md dekho) -->
+    <key>YOUTUBE_CLIENT_ID</key>
+    <string>__YOUTUBE_CLIENT_ID__</string>
+    <key>YOUTUBE_CLIENT_SECRET</key>
+    <string>__YOUTUBE_CLIENT_SECRET__</string>
+    <key>YOUTUBE_REDIRECT_URI</key>
+    <string>http://127.0.0.1:3877/oauth/youtube/callback</string>
+    <!-- Stock video free keys -->
+    <key>PEXELS_API_KEY</key>
+    <string>__PEXELS_API_KEY__</string>
+    <key>PIXABAY_API_KEY</key>
+    <string>__PIXABAY_API_KEY__</string>
+    <!-- Queue behaviour: 60s check, 60 minute gap (default hi hai) -->
+    <key>QUEUE_POLL_SEC</key>
+    <string>60</string>
+    <key>QUEUE_GAP_MIN</key>
+    <string>60</string>
+  </dict>
+
+  <key>RunAtLoad</key>
+  <true/>
+  <key>KeepAlive</key>
+  <true/>
+  <key>ThrottleInterval</key>
+  <integer>30</integer>
+
+  <key>StandardOutPath</key>
+  <string>/Users/__MAC_USERNAME__/Library/Logs/myai-queue.log</string>
+  <key>StandardErrorPath</key>
+  <string>/Users/__MAC_USERNAME__/Library/Logs/myai-queue.err.log</string>
+</dict>
+</plist>

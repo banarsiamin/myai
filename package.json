@@ -1,0 +1,305 @@
+{
+  "activationEvents": [
+    "onCommand:offlineAi.openPanel",
+    "onCommand:offlineAi.chat",
+    "onCommand:offlineAi.codeChat",
+    "onCommand:offlineAi.inlineEdit",
+    "onCommand:offlineAi.generateCode",
+    "onCommand:offlineAi.fixError",
+    "onCommand:offlineAi.agentMode",
+    "onCommand:offlineAi.createShort",
+    "onCommand:offlineAi.showQueue",
+    "onCommand:offlineAi.startBackend",
+    "onCommand:offlineAi.createImage",
+    "onCommand:offlineAi.createPost",
+    "onCommand:offlineAi.askDocs",
+    "onCommand:offlineAi.health",
+    "onCommand:offlineAi.liveVideo",
+    "onCommand:offlineAi.visionImage",
+    "onCommand:offlineAi.audioLibrary",
+    "onCommand:offlineAi.voiceStudio",
+    "onCommand:offlineAi.metaStatus",
+    "offlineAi.doWhatISay",
+    "offlineAi.designLayout",
+    "offlineAi.scaffoldProject",
+    "offlineAi.codeReview",
+    "offlineAi.fixErrorScreenshot",
+    "onCommand:offlineAi.installLibrary",
+    "onCommand:offlineAi.autoVideo",
+    "onCommand:offlineAi.studioPro",
+    "onCommand:offlineAi.openOutput"
+  ],
+  "categories": [
+    "Other",
+    "Machine Learning"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "offlineAi.openPanel",
+        "title": "myai: Open Panel"
+      },
+      {
+        "command": "offlineAi.chat",
+        "title": "myai: Chat with Local Model"
+      },
+      {
+        "command": "offlineAi.codeChat",
+        "title": "myai: Code Chat (current file + selection)"
+      },
+      {
+        "command": "offlineAi.inlineEdit",
+        "title": "myai: Inline Edit (selection)"
+      },
+      {
+        "command": "offlineAi.generateCode",
+        "title": "myai: Generate Code"
+      },
+      {
+        "command": "offlineAi.fixError",
+        "title": "myai: Fix Error"
+      },
+      {
+        "command": "offlineAi.agentMode",
+        "title": "myai: Agent Mode (plan + approval)"
+      },
+      {
+        "command": "offlineAi.createShort",
+        "title": "myai: Create Short from Topic"
+      },
+      {
+        "command": "offlineAi.showQueue",
+        "title": "myai: Show Upload Queue"
+      },
+      {
+        "command": "offlineAi.startBackend",
+        "title": "myai: Start Backend"
+      },
+      {
+        "command": "offlineAi.createImage",
+        "title": "myai: Create Image (ComfyUI offline)"
+      },
+      {
+        "command": "offlineAi.createPost",
+        "title": "myai: Create Post / Thumbnail"
+      },
+      {
+        "command": "offlineAi.askDocs",
+        "title": "myai: Ask My Documents (RAG)"
+      },
+      {
+        "command": "offlineAi.health",
+        "title": "myai: Health Dashboard"
+      },
+      {
+        "command": "offlineAi.liveVideo",
+        "title": "myai: Live Moving Video (script-wise)"
+      },
+      {
+        "command": "offlineAi.visionImage",
+        "title": "myai: Vision — Photo Samjho (offline)"
+      },
+      {
+        "command": "offlineAi.audioLibrary",
+        "title": "myai: Audio Library (copyright-safe)"
+      },
+      {
+        "command": "offlineAi.voiceStudio",
+        "title": "myai: Voice Studio"
+      },
+      {
+        "command": "offlineAi.metaStatus",
+        "title": "myai: Instagram/Facebook Status"
+      },
+      {
+        "command": "offlineAi.doWhatISay",
+        "title": "myai: Coding Agent — Jo Bolo Vo Karo (plan+diff+test+fix loop)"
+      },
+      {
+        "command": "offlineAi.designLayout",
+        "title": "myai: New Layout / Design Banao"
+      },
+      {
+        "command": "offlineAi.scaffoldProject",
+        "title": "myai: New Project Scaffold (PHP/Laravel/Node/React/MERN/Python)"
+      },
+      {
+        "command": "offlineAi.codeReview",
+        "title": "myai: Code Review (security + wrong code)"
+      },
+      {
+        "command": "offlineAi.fixErrorScreenshot",
+        "title": "myai: Error Screenshot se Fix Karo"
+      },
+      {
+        "command": "offlineAi.installLibrary",
+        "title": "myai: Library Install Karo (npm/pip/composer, approval ke baad)"
+      },
+      {
+        "command": "offlineAi.autoVideo",
+        "title": "myai: Auto Video — Script se Poora Video (unlimited)"
+      },
+      {
+        "command": "offlineAi.studioPro",
+        "title": "myai: Studio Pro v2 (IDE + Video/Image/Model Manager)"
+      },
+      {
+        "command": "offlineAi.openOutput",
+        "title": "myai: 📁 Output Kholo (video/image/audio play/download)"
+      }
+    ],
+    "configuration": [
+      {
+        "title": "myai",
+        "properties": {
+          "myai.backendUrl": {
+            "default": "http://127.0.0.1:3877",
+            "description": "Local backend URL",
+            "type": "string"
+          },
+          "myai.coderModel": {
+            "default": "qwen2.5-coder:7b",
+            "description": "Ollama coding model",
+            "type": "string"
+          },
+          "myai.model": {
+            "default": "qwen3:8b",
+            "description": "Ollama chat/script model (16GB Mac ke liye 8B class)",
+            "type": "string"
+          },
+          "myai.ollamaUrl": {
+            "type": "string",
+            "default": "http://127.0.0.1:11434",
+            "description": "Ollama URL (backend env OLLAMA_URL se bhi set hota hai)"
+          },
+          "myai.enableAutocomplete": {
+            "type": "boolean",
+            "default": false,
+            "description": "Ghost-text autocomplete local coder model se. M4 16GB par slow ho sakta hai, isliye default OFF. On karne par 600ms debounce ke saath chalega."
+          },
+          "myai.maxFixIterations": {
+            "type": "number",
+            "default": 3,
+            "minimum": 1,
+            "description": "Coding agent error-fix loop kitni baar try kare (har baar diff approval lagega). Koi upar ki limit nahi."
+          },
+          "myai.explainLanguage": {
+            "type": "string",
+            "default": "hinglish",
+            "enum": [
+              "hinglish",
+              "en"
+            ],
+            "description": "Coding agent ki explanation language"
+          },
+          "myai.backendPath": {
+            "type": "string",
+            "default": "",
+            "description": "myai backend folder ka path (jisme backend/server.js hai). Khaali chhodo to khud dhoondhega: /Applications/XAMPP/xamppfiles/htdocs/myai, ~/myai. Example: /Applications/XAMPP/xamppfiles/htdocs/myai"
+          }
+        }
+      },
+      {
+        "title": "myai (purani offlineAi setting)",
+        "properties": {
+          "offlineAi.backendUrl": {
+            "default": "http://127.0.0.1:3877",
+            "description": "Local backend URL",
+            "type": "string"
+          },
+          "offlineAi.coderModel": {
+            "default": "qwen2.5-coder:7b",
+            "description": "Ollama coding model",
+            "type": "string"
+          },
+          "offlineAi.model": {
+            "default": "qwen3:8b",
+            "description": "Ollama chat/script model (16GB Mac ke liye 8B class)",
+            "type": "string"
+          },
+          "offlineAi.ollamaUrl": {
+            "type": "string",
+            "default": "http://127.0.0.1:11434",
+            "description": "Ollama URL (backend env OLLAMA_URL se bhi set hota hai)"
+          },
+          "offlineAi.enableAutocomplete": {
+            "type": "boolean",
+            "default": false,
+            "description": "Ghost-text autocomplete local coder model se. M4 16GB par slow ho sakta hai, isliye default OFF. On karne par 600ms debounce ke saath chalega."
+          },
+          "offlineAi.maxFixIterations": {
+            "type": "number",
+            "default": 3,
+            "minimum": 1,
+            "description": "Coding agent error-fix loop kitni baar try kare (har baar diff approval lagega). Koi upar ki limit nahi."
+          },
+          "offlineAi.explainLanguage": {
+            "type": "string",
+            "default": "hinglish",
+            "enum": [
+              "hinglish",
+              "en"
+            ],
+            "description": "Coding agent ki explanation language"
+          },
+          "offlineAi.backendPath": {
+            "type": "string",
+            "default": "",
+            "description": "myai backend folder ka path (jisme backend/server.js hai). Khaali chhodo to khud dhoondhega: /Applications/XAMPP/xamppfiles/htdocs/myai, ~/myai. Example: /Applications/XAMPP/xamppfiles/htdocs/myai"
+          }
+        }
+      }
+    ],
+    "keybindings": [
+      {
+        "command": "offlineAi.inlineEdit",
+        "key": "ctrl+alt+e",
+        "mac": "cmd+alt+e",
+        "when": "editorTextFocus"
+      },
+      {
+        "command": "offlineAi.codeChat",
+        "key": "ctrl+alt+c",
+        "mac": "cmd+alt+c",
+        "when": "editorTextFocus"
+      },
+      {
+        "command": "offlineAi.agentMode",
+        "key": "ctrl+alt+a",
+        "mac": "cmd+alt+a"
+      },
+      {
+        "command": "offlineAi.openPanel",
+        "key": "ctrl+alt+o",
+        "mac": "cmd+alt+o"
+      },
+      {
+        "command": "offlineAi.doWhatISay",
+        "key": "ctrl+alt+g",
+        "mac": "cmd+alt+g"
+      }
+    ]
+  },
+  "description": "myai v2.4: Offline-First AI Coding IDE + Content Studio. Permanent extension — kisi bhi purane project me bina F5 ke. Chat/voice/vision, Cursor-like coding current workspace me, script-to-video, editor, image/social/audio, upload queue. No paid APIs, unlimited.",
+  "displayName": "myai — Offline AI",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "license": "MIT",
+  "main": "./src/extension.js",
+  "name": "myai",
+  "publisher": "amin",
+  "scripts": {
+    "backend": "node backend/server.js",
+    "check": "for f in src/extension.js backend/server.js backend/queue-worker.js backend/lib/*.js; do node --check $f || exit 1; done; echo ALL_JS_OK",
+    "package": "npx --yes @vscode/vsce package --out myai.vsix --allow-missing-repository",
+    "worker": "node backend/queue-worker.js",
+    "test": "npm run check && node backend/queue-worker.js --once --dry-run"
+  },
+  "version": "2.4.1",
+  "icon": "assets/icon.png",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/amin/myai.git"
+  }
+}

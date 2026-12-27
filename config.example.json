@@ -1,0 +1,93 @@
+{
+  "comfyui": {
+    "cfg": 1,
+    "checkpoint": "sd_xl_turbo_1.0_fp16.safetensors",
+    "dir": "~/ComfyUI",
+    "height": 768,
+    "note": "Optional — offline AI image. Install: SETUP-MAC.md step 6. Ek time par ek heavy kaam: image banate time Ollama model band rakho.",
+    "steps": 4,
+    "url": "http://127.0.0.1:8188",
+    "width": 768
+  },
+  "env": {
+    "COMFYUI_URL": "http://127.0.0.1:8188",
+    "FONT_PATH": "/System/Library/Fonts/Supplemental/DevanagariMT.ttc",
+    "META_ACCESS_TOKEN": "",
+    "META_IG_USER_ID": "",
+    "META_PAGE_ID": "",
+    "OLLAMA_CODER_MODEL": "qwen2.5-coder:7b",
+    "OLLAMA_EMBED_MODEL": "nomic-embed-text",
+    "OLLAMA_MODEL": "qwen3:8b",
+    "OLLAMA_URL": "http://127.0.0.1:11434",
+    "PEXELS_API_KEY": "",
+    "PIPER_BIN": ".venv/bin/piper",
+    "PIPER_MODEL": "models/hi_IN-pratham-medium.onnx",
+    "PIXABAY_API_KEY": "",
+    "PORT": "3877",
+    "SAY_VOICE": "Lekha",
+    "WHISPER_MODEL": "small",
+    "YOUTUBE_CLIENT_ID": "",
+    "YOUTUBE_CLIENT_SECRET": "",
+    "YOUTUBE_REDIRECT_URI": "http://127.0.0.1:3877/oauth/youtube/callback",
+    "META_APP_ID": "",
+    "META_APP_SECRET": "",
+    "FACEBOOK_PAGE_ID": "",
+    "FACEBOOK_PAGE_ACCESS_TOKEN": "",
+    "INSTAGRAM_USER_ID": "",
+    "META_PUBLIC_VIDEO_BASE_URL": "",
+    "OPENVERSE_API_TOKEN": "",
+    "OLLAMA_VISION_MODEL": "gemma3:4b",
+    "GEMINI_API_KEY": "",
+    "GEMINI_MODEL": "gemini-2.5-flash",
+    "PYTHON_BIN": ".venv/bin/python"
+  },
+  "meta": {
+    "note": "Instagram/Facebook auto upload — poora guide META-SETUP.md. Token .env ya data/meta-tokens.json (local, gitignored) me, yahan nahi.",
+    "graphApiUrl": "https://graph.facebook.com/v21.0"
+  },
+  "note": "Ye sirf reference/example hai — isme koi asli secret nahi hai. Asli values .env file me daalo (bash setup.sh pehli baar .env bana dega) aur VS Code Settings (offlineAi.*) me. .env kabhi GitHub par commit mat karo. Koi paid API key nahi chahiye — Pexels/Pixabay/YouTube/Meta sab free hain. Guide: SETUP-MAC.md, YOUTUBE-OAUTH.md, MODELS.md",
+  "pexels": {
+    "apiKey": "",
+    "apiUrl": "https://api.pexels.com/v1",
+    "note": "Optional free key: https://www.pexels.com/api/ — online copyright-safe images ke liye. Asli key .env me PEXELS_API_KEY me daalo, yahan nahi."
+  },
+  "pixabay": {
+    "apiKey": "",
+    "apiUrl": "https://pixabay.com/api/",
+    "note": "Optional free key: https://pixabay.com/api/docs/ — online copyright-safe images ke liye. Asli key .env me PIXABAY_API_KEY me daalo, yahan nahi."
+  },
+  "vscodeSettings": {
+    "offlineAi.backendUrl": "http://127.0.0.1:3877",
+    "offlineAi.coderModel": "qwen2.5-coder:7b",
+    "offlineAi.enableAutocomplete": false,
+    "offlineAi.model": "qwen3:8b",
+    "offlineAi.ollamaUrl": "http://127.0.0.1:11434"
+  },
+  "youtube": {
+    "clientId": "",
+    "clientSecret": "",
+    "defaultPrivacy": "private",
+    "note": "Optional — apne channel par upload. Poora setup: YOUTUBE-OAUTH.md. Client ID/secret .env me daalo, yahan nahi. Token data/ ke andar save hota hai aur gitignore me hai.",
+    "queueGapMinutes": 60,
+    "redirectUri": "http://127.0.0.1:3877/oauth/youtube/callback",
+    "scopes": [
+      "https://www.googleapis.com/auth/youtube.upload",
+      "https://www.googleapis.com/auth/youtube.readonly"
+    ]
+  },
+  "audioLibrary": {
+    "note": "Openverse CC audio bina key chalta hai (rate limit hai, free token se behtar). Pixabay Music/YouTube Audio Library manual download + import. Licence check automatic hai."
+  },
+  "voiceStudio": {
+    "defaultEngine": "piper",
+    "note": "Piper licence-safe default. Kokoro quality (Hindi verify-on-install). XTTS/F5 non-commercial caution — monetised channel par default mat rakho. Clone sirf apni awaaz, consent attestation zaroori."
+  },
+  "vision": {
+    "model": "gemma3:4b",
+    "optionalModel": "qwen2.5vl:7b",
+    "note": "Offline Ollama vision. Online Gemini default OFF, sirf apni marzi se key+opt-in."
+  },
+  "outputLibrary": {
+    "note": "📁 Output tab (web UI) + myai: Output Kholo command — video/image/audio/post/metadata play/preview/download UI me hi, manual folder nahi. API: GET /output/list, GET /output/file/:id"
+  }
+}

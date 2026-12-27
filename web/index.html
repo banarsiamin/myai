@@ -1,0 +1,776 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>myai — Offline AI</title>
+<link rel="manifest" href="/manifest.json">
+<style>
+:root{color-scheme:dark;--bg:#111827;--card:#1f2937;--text:#f3f4f6;--muted:#9ca3af;--accent:#f59e0b}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text)}
+header{padding:14px 18px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #374151}
+header h1{margin:0;font-size:22px}header span{color:var(--accent)}#status{font-size:13px;color:var(--muted)}
+nav{display:flex;gap:8px;padding:12px 18px;flex-wrap:wrap}
+nav button{background:var(--card);color:var(--text);border:1px solid #374151;border-radius:999px;padding:8px 16px;cursor:pointer}
+nav button.active{background:var(--accent);color:#111;border-color:var(--accent);font-weight:700}
+main{padding:0 18px 90px;max-width:900px;margin:auto}.tab{display:none}.tab.active{display:block}
+.log{display:flex;flex-direction:column;gap:10px;margin:14px 0}
+.msg{background:var(--card);border-radius:14px;padding:12px 14px;white-space:pre-wrap;line-height:1.5}
+.msg.me{align-self:flex-end;background:#374151;max-width:85%}.msg.ai{align-self:flex-start;max-width:92%}
+.row{display:flex;gap:8px;position:sticky;bottom:14px;margin-top:12px}
+input[type=text]{flex:1;background:var(--card);color:var(--text);border:1px solid #374151;border-radius:12px;padding:12px;font-size:16px}
+button.act{background:var(--accent);color:#111;border:0;border-radius:12px;padding:12px 18px;font-weight:700;cursor:pointer}
+button.ghost{background:var(--card);color:var(--text);border:1px solid #374151;border-radius:12px;padding:12px;cursor:pointer}
+.card{background:var(--card);border-radius:14px;padding:14px;margin:12px 0;white-space:pre-wrap;line-height:1.5}
+.small{font-size:13px;color:var(--muted)}label{display:block;margin:8px 0}
+#micBtn.recording{background:#dc2626;color:#fff}
+textarea,select{background:var(--card);color:var(--text);border:1px solid #374151;border-radius:12px;padding:12px;font-size:15px}
+pre.diff{background:#0b1220;border:1px solid #374151;border-radius:12px;padding:12px;overflow:auto;max-height:380px;font-size:12.5px;line-height:1.45;white-space:pre}
+iframe.preview{width:100%;height:520px;border:1px solid #374151;border-radius:14px;background:#fff}
+.outgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;margin:12px 0}
+.outcard{background:var(--card);border-radius:14px;padding:12px;overflow:hidden}
+.outcard video,.outcard img{width:100%;max-height:320px;object-fit:contain;background:#000;border-radius:10px}
+.outcard audio{width:100%}
+.outbtns{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.outbtns button,.outbtns a{background:#374151;color:var(--text);border:1px solid #4b5563;border-radius:9px;padding:7px 11px;cursor:pointer;text-decoration:none;font-size:13px}
+.outbtns button.delbtn{background:#dc2626;color:#fff;border:0;border-radius:10px;padding:12px;font-size:15px;font-weight:800;width:100%;margin-top:8px;cursor:pointer}
+.outbtns button.delbtn:active{background:#991b1b}
+.outcard.selected{outline:3px solid #dc2626}
+.outcheck{width:26px;height:26px;accent-color:#dc2626;cursor:pointer;vertical-align:middle}
+.outtoolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--card);border-radius:14px;padding:12px;margin:12px 0}
+.outtoolbar button{border-radius:10px;padding:11px 16px;cursor:pointer;font-size:14px;font-weight:700}
+button.danger{background:#dc2626;color:#fff;border:0}
+button.danger:disabled{background:#6b7280;cursor:not-allowed}
+button.warnbtn{background:#f59e0b;color:#111;border:0}
+.finding-high{border-left:4px solid #dc2626}.finding-medium{border-left:4px solid #f59e0b}.finding-low{border-left:4px solid #6b7280}
+</style>
+</head>
+<body>
+<header><h1>my<span>ai</span></h1><div id="status">check ho raha hai…</div></header>
+<nav>
+<button data-tab="chat" class="active">Chat</button><button data-tab="voice">Voice</button>
+<button data-tab="tasks">Tasks</button><button data-tab="code">💻 Code Agent</button><button data-tab="short">Short / Reel</button><button data-tab="docs">Docs</button><button data-tab="image">Image</button><button data-tab="post">Post</button><button data-tab="video">Live Video</button><button data-tab="auto">🚀 Auto Video</button><button data-tab="audio">Audio Library</button><button data-tab="vision">Vision</button><button data-tab="editor">🎬 Video Editor</button><button data-tab="suggest">💡 Suggestions</button><button data-tab="queue">Queue</button><button data-tab="pro">⭐ Studio Pro v2</button><button data-tab="output" id="outputTabBtn">📁 Output</button><button data-tab="health">Health</button>
+</nav>
+<p class="small" style="padding:0 18px;margin:0">Video tabs ka farak: <b>🚀 Auto Video</b> = topic/script do, poora video khud · <b>Short/Reel</b> = jaldi wala chhota Short · <b>Live Video</b> = scene-wise chalta clip · <b>🎬 Video Editor</b> = apne clip khud kaato-jodo · <b>⭐ Studio Pro</b> = storyboard, lambe video se Shorts, poster</p>
+<main>
+<section id="tab-chat" class="tab active"><div id="chatLog" class="log"></div>
+<div class="row"><input id="chatInput" type="text" placeholder="Hindi / Hinglish / English me likho…"><button class="act" id="chatSend">Bhejo</button></div></section>
+
+<section id="tab-voice" class="tab">
+<p class="small">Mic dabao, bolo, phir roko. myai sunega (offline Whisper), jawab dega aur bolega bhi (Piper / Mac voice).</p>
+<div id="voiceLog" class="log"></div>
+<div class="row"><button class="act" id="micBtn">🎙 Bolna shuru karo</button>
+<button class="ghost" id="browserSttBtn">Browser voice (online only)</button></div>
+<div id="voiceStatus" class="card small">Voice status check ho raha hai…</div>
+<h3>Voice Studio (ElevenLabs-jaisa, offline)</h3>
+<p class="small">Engine chuno: Piper Hindi (fast, licence-safe default), Kokoro (quality), XTTS/F5 (expressive/clone — non-commercial licence caution, monetised channel ke liye default mat rakho), Mac voice fallback.</p>
+<div class="row"><select id="vsEngine"><option value="piper">Piper Hindi</option><option value="kokoro">Kokoro</option><option value="xtts">XTTS (caution)</option><option value="f5tts">F5-TTS (caution)</option><option value="say">Mac voice</option></select>
+<select id="vsLang"><option value="hi">Hindi</option><option value="hinglish">Hinglish</option><option value="en">English</option></select>
+<button class="ghost" id="vsPreview">Preview suno</button><button class="ghost" id="vsEngines">Engines status</button></div>
+<div class="row"><input id="vsText" type="text" placeholder="Bolne wala text (Hindi Devanagari best)"><button class="act" id="vsSpeak">Awaz banao</button></div>
+<label class="small">Speed <input id="vsSpeed" type="range" min="0.5" max="2" step="0.1" value="1"> Pitch <input id="vsPitch" type="range" min="-6" max="6" step="1" value="0"></label>
+<div id="vsOut"></div></section>
+
+<section id="tab-tasks" class="tab">
+<p class="small">Kaam batao — myai plan banayega. File/command sirf tumhari approval ke baad, workspace/ ke andar.</p>
+<div class="row"><input id="taskInput" type="text" placeholder="Jaise: Dewas ke 5 topic ki list file banao"><button class="act" id="taskPlan">Plan banao</button></div>
+<div id="taskOut"></div><h3>Purane tasks</h3><div id="taskHistory"></div></section>
+
+
+<section id="tab-code" class="tab">
+<p class="small">Cursor-jaisa coding agent, offline local coder model se. <b>Jo bolo vo karega</b> — plan + diff pehle dikhega, file/command sirf tumhari approval ke baad. Error aaye to khud fix proposal layega, test dobara chalega.</p>
+<div class="row"><input id="codeProject" type="text" placeholder="Project naam: meri-dukan-website" value="my-project">
+<label class="small">Samjhaya: <select id="codeLang"><option value="hinglish">Hinglish</option><option value="en">English</option></select></label>
+<label class="small">Fix try: <input id="codeMaxIter" type="number" min="1" max="10" value="3" style="width:56px"></label></div>
+
+<h3>🤖 Agent — jo karne ko bolo</h3>
+<textarea id="agentInstruction" rows="3" style="width:100%" placeholder="Jaise: login form banao validation ke saath / Dewas coaching ka landing page design karo / is project me search feature jodo"></textarea>
+<div class="row"><button class="act" id="agentPlan">Plan + diff banao</button></div>
+
+<h3>🎨 Naya layout / design</h3>
+<div class="row"><select id="designPreset"><option value="landing">Landing page</option><option value="saas">Modern SaaS</option><option value="dashboard">Admin dashboard</option><option value="ecommerce">E-commerce / dukan</option><option value="portfolio">Portfolio</option><option value="school">School / coaching</option><option value="channel">YouTube channel page</option><option value="mobile">Mobile app UI</option></select>
+<select id="designStack"><option value="html">HTML/CSS/JS</option><option value="react">React</option></select>
+<label class="small"><input type="checkbox" id="designHindi"> Hindi content</label></div>
+<div class="row"><input id="designDesc" type="text" placeholder="Layout kaisa ho: Dewas ki coaching, courses aur fees ke saath"><button class="act" id="designMake">Layout banao</button></div>
+<div class="row"><input id="designIterateText" type="text" placeholder="Badlav bolo: header bada karo / colour neela karo / dark mode"><button class="ghost" id="designIterate">Badlav ka diff banao</button></div>
+<iframe id="designPreview" class="preview" title="Layout preview" style="display:none"></iframe>
+
+<h3>🏗️ Naya project (scaffold)</h3>
+<div class="row"><select id="scaffoldType"><option value="php-mysql">PHP + MySQL (XAMPP)</option><option value="laravel">Laravel</option><option value="node-express">Node + Express</option><option value="react-vite">React (Vite)</option><option value="mern">MERN full-stack</option><option value="python-fastapi">Python FastAPI</option></select>
+<input id="scaffoldDesc" type="text" placeholder="Project kya karega (optional)"><button class="act" id="scaffoldMake">Project banao</button></div>
+
+<h3>🛠️ Error / wrong code fix</h3>
+<textarea id="fixErrorText" rows="4" style="width:100%" placeholder="Error / stack trace yahan paste karo…"></textarea>
+<div class="row"><input id="fixShot" type="file" accept="image/png,image/jpeg,image/webp"><button class="act" id="fixMake">Error fix karo</button>
+<button class="ghost" id="reviewMake">Project review karo (security + wrong code)</button></div>
+<textarea id="reviewCodeText" rows="3" style="width:100%" placeholder="Ya code yahan paste karke review karao (optional)"></textarea>
+
+<h3>📦 Nayi library / package (npm · pip · composer)</h3>
+<p class="small">Coding me nayi library lage to myai khud pehchanega, par <b>download/install sirf tumhare "Approve install" ke baad</b> hoga — project folder ke andar hi. Package, version, kyun chahiye, size, licence aur alternative pehle dikhega. Offline ho to cache se try hoga, na mile to queue me jayega.</p>
+<div class="row"><button class="act" id="depsScan">Project scan karo — missing library dhoondho</button>
+<button class="ghost" id="depsHistory">Install history / queue dekho</button></div>
+<div class="row"><select id="depEco"><option value="npm">npm</option><option value="pip">pip (Python)</option><option value="composer">composer (PHP)</option></select>
+<input id="depName" type="text" placeholder="Package naam: axios / requests / guzzlehttp/guzzle">
+<label class="small"><input type="checkbox" id="depDev"> dev only (-D)</label>
+<button class="ghost" id="depPropose">Proposal banao</button></div>
+<div id="depsOut"></div>
+
+<div id="codeOut"></div>
+</section>
+
+<section id="tab-short" class="tab">
+<div class="row"><input id="shortTopic" type="text" placeholder="Topic: Dewas Tekri sunrise"><button class="act" id="shortMake">Short banao</button></div>
+<div id="shortOut"></div></section>
+
+<section id="tab-docs" class="tab"><p class="small">Document ka text paste karo ya file chuno (txt/md/pdf), phir usi par sawaal poochho — jawab sources ke saath.</p>
+<textarea id="ragText" rows="5" style="width:100%" placeholder="Document text yahan paste karo…"></textarea>
+<div class="row"><input id="ragName" type="text" placeholder="Naam: meri-notes"><button class="act" id="ragIngest">Document jodo</button></div>
+<div class="row"><input id="ragQ" type="text" placeholder="Document par sawaal…"><button class="act" id="ragAsk">Poochho</button></div>
+<div id="ragOut"></div></section>
+
+<section id="tab-image" class="tab"><p class="small">Offline image ComfyUI (SDXL Turbo) se. ComfyUI band ho to setup steps milenge.</p>
+<div class="row"><input id="imgTopic" type="text" placeholder="Topic: Dewas Tekri sunrise temple"><button class="act" id="imgMake">Image banao</button></div>
+<div id="imgOut"></div></section>
+
+<section id="tab-post" class="tab"><p class="small">Post/thumbnail banao — 1:1, 4:5, 9:16 story, 16:9 thumbnail, Hindi text ke saath.</p>
+<div class="row"><input id="postTitle" type="text" placeholder="Title: Dewas Tekri sunrise"><button class="act" id="postMake">Sab format banao</button></div>
+<div id="postOut"></div></section>
+
+<section id="tab-video" class="tab"><p class="small">Script-wise LIVE moving video — har scene ke liye chalta hua clip, 2D slideshow nahi. Mixed mode recommended: pehle free stock clip, phir AI moving, photo-parallax sirf last fallback (label ke saath).</p>
+<div class="row"><select id="vidMode"><option value="mixed">Mixed (recommended)</option><option value="stock">Live Stock</option><option value="ai">AI Moving (Wan/LTX)</option><option value="parallax">Photo Parallax (fallback)</option></select>
+<input id="vidMusic" type="text" placeholder="Music track ID (Audio Library se, optional)"></div>
+<textarea id="vidScript" rows="4" style="width:100%" placeholder="Poora Hindi script yahan likho — har scene ke liye alag moving clip lagega"></textarea>
+<div class="row"><input id="vidTopic" type="text" placeholder="Topic / caption: Dewas ki subah">
+<select id="vidFormat"><option>9:16</option><option>16:9</option><option>1:1</option><option>4:5</option></select>
+<button class="act" id="vidMake">Video banao</button></div>
+<div class="row"><select id="batchTpl"><option value="daily-shorts">Daily Shorts batch</option><option value="dewas-series">Dewas series batch</option><option value="wildlife-series">Wildlife batch</option></select>
+<button class="ghost" id="batchMake">Batch queue me daalo (1hr gap)</button></div>
+<div id="vidOut"></div></section>
+
+<section id="tab-auto" class="tab">
+<p class="small"><b>Ek click me poora video</b> — topic ya poora script do. myai scenes banayega, har scene ke liye moving clip (online free stock licence+credit ke saath, offline cache/AI/parallax labelled), camera motion, transition, grade/effect, Hindi caption animation, voice, music + SFX + ambient (copyright-safe, ducking), thumbnail, title/description/tags aur source report — phir upload queue me 1-ghanta gap. <b>myai me koi token/limit nahi</b> — batch, scenes, duration unlimited (bahari API/platform quota aur Mac ki taqat hi asli limit hai).</p>
+<div class="row"><input id="autoTopic" type="text" placeholder="Topic: Dewas Tekri sunrise / Kingfisher dive"></div>
+<textarea id="autoScript" rows="5" style="width:100%" placeholder="Ya poora script yahan likho (Hindi/Hinglish/English) — script doge to wahi chalega, topic doge to script khud banegi"></textarea>
+<div class="row"><select id="autoMode"><option value="mixed">Mixed (recommended)</option><option value="stock">Live Stock</option><option value="ai">AI Moving (Wan/LTX)</option><option value="parallax">Photo Parallax</option></select>
+<select id="autoFormat"><option value="9:16">9:16 Short/Reel</option><option value="16:9">16:9 YouTube</option><option value="1:1">1:1 Post</option><option value="4:5">4:5 Post</option></select>
+<select id="autoGrade"><option value="">Grade: auto (Dewas/cinematic)</option><option value="dewas">Dewas warm</option><option value="cinematic">Cinematic</option><option value="vivid">Vivid</option><option value="soft">Soft</option><option value="vintage">Vintage</option><option value="bw">Black &amp; white</option><option value="none">None</option></select>
+<select id="autoTransition"><option value="fade">Fade</option><option value="dissolve">Dissolve</option><option value="wipeleft">Wipe</option><option value="slideleft">Slide</option><option value="circleopen">Circle</option><option value="fadeblack">Fade black</option></select>
+<select id="autoCaptionAnim"><option value="fade">Caption: fade</option><option value="slide">Caption: slide</option><option value="pop">Caption: pop</option><option value="none">Caption: none</option></select></div>
+<div class="row"><label class="small"><input type="checkbox" id="autoAllFormats"> Sab format export (9:16 + 16:9 + 1:1 + 4:5)</label>
+<label class="small"><input type="checkbox" id="autoOnline" checked> Online free assets lao (band = sirf cache/offline)</label>
+<label class="small"><input type="checkbox" id="autoQueue" checked> Queue me daalo (YouTube/FB/IG, 1hr gap)</label></div>
+<div class="row"><button class="act" id="autoMake">🚀 Auto video banao</button>
+<button class="ghost" id="autoJobsBtn">Jobs / progress dekho</button>
+<button class="ghost" id="autoLimits">♾️ Unlimited status</button></div>
+<h3>Batch — unlimited topics</h3>
+<textarea id="autoBatch" rows="4" style="width:100%" placeholder="Ek line me ek topic — jitne chaaho utne&#10;Dewas Tekri sunrise&#10;Kingfisher dive&#10;MG Road kapda bazaar"></textarea>
+<div class="row"><button class="act" id="autoBatchMake">Batch shuru karo (ek-ek karke, 1hr gap queue)</button></div>
+<div id="autoOut"></div></section>
+
+<section id="tab-audio" class="tab"><p class="small">Copyright-safe music/SFX library — Openverse CC licences (commercial-safe filter), Pixabay Music / YouTube Audio Library manual download karke import karo. Licence + credit auto save hota hai, offline cache chalta hai. Copyrighted gaane kabhi nahi.</p>
+<div class="row"><input id="audioQ" type="text" placeholder="Search: calm indian flute / nature birds"><button class="act" id="audioSearch">Online search</button><button class="ghost" id="audioList">Meri library</button></div>
+<div id="audioOut"></div></section>
+
+<section id="tab-vision" class="tab"><p class="small">Gemini-jaisa multimodal, offline Ollama vision model se (gemma3:4b pehle se hai). Photo do — describe, text padhna (OCR), thumbnail review, image-to-prompt. Online Gemini default OFF hai.</p>
+<div class="row"><input id="visionFile" type="file" accept="image/png,image/jpeg,image/webp">
+<select id="visionMode"><option value="describe">Describe</option><option value="ocr">Text padho (OCR)</option><option value="question">Sawaal</option><option value="thumbnail-review">Thumbnail review</option><option value="image-to-prompt">Image-to-prompt</option><option value="document">Document samjho</option><option value="error-explain">Screenshot error</option></select></div>
+<div class="row"><input id="visionQ" type="text" placeholder="Sawaal (optional)"><button class="act" id="visionAsk">Dekho aur batao</button><button class="ghost" id="visionStatus">Vision status</button></div>
+<div id="visionOut"></div></section>
+
+
+<section id="tab-editor" class="tab">
+<p class="small">CapCut/Premiere jaisa kaam, FFmpeg se offline — timeline, trim/split, transitions, Dewas grade, Hindi text/captions, music ducking, green screen, export presets. Render-based hai, isliye preview proxy pehle dekho, phir final export.</p>
+<div class="row"><input id="edName" type="text" placeholder="Project naam" value="Mera Video">
+<select id="edFormat"><option value="9:16">9:16 Short/Reel</option><option value="16:9">16:9 YouTube</option><option value="1:1">1:1 Post</option><option value="4:5">4:5 Post</option></select>
+<select id="edFill"><option value="blur">Blur background fill</option><option value="crop">Crop fill</option></select></div>
+<div class="row"><input id="edFile" type="file" accept="video/*,image/*,audio/*" multiple>
+<button class="act" id="edImport">Clip/photo jodo</button>
+<input id="edPath" type="text" placeholder="ya Mac par file ka path paste karo"><button class="ghost" id="edImportPath">Path se jodo</button></div>
+<div id="edTimeline"></div>
+<div class="row"><select id="edFilter"><option value="none">Filter: none</option><option value="dewas">Dewas warm grade</option><option value="cinematic">Cinematic</option><option value="vintage">Vintage</option><option value="bw">Black &amp; white</option><option value="vivid">Vivid</option></select>
+<select id="edTransition"><option value="none">Transition: none</option><option value="fade">Fade</option><option value="dissolve">Dissolve</option><option value="wipeleft">Wipe</option><option value="slideleft">Slide</option><option value="circleopen">Circle open</option></select>
+<button class="ghost" id="edApplyStyle">Sab clips par lagao</button></div>
+<div class="row"><input id="edTitle" type="text" placeholder="Hook/title text (Hindi chalega)"><button class="ghost" id="edAddTitle">Title lagao</button></div>
+<div class="row"><input id="edNl" type="text" placeholder="Bolkar edit karo: pehle 5 second kaat do, music lagao, captions Hindi me, Dewas grade">
+<button class="act" id="edNlPlan">Plan banao</button></div>
+<div id="edPlan"></div>
+<div class="row"><select id="edPreset"><option value="shorts-reel">Shorts/Reel 1080x1920</option><option value="youtube-1080p">YouTube 1080p</option><option value="instagram-post">Instagram 4:5</option><option value="whatsapp-small">WhatsApp chhota</option><option value="h265-hq">H.265 HQ</option></select>
+<label class="small">Quality CRF <input id="edCrf" type="range" min="14" max="32" value="20" style="width:90px"></label>
+<button class="ghost" id="edPreview">Preview proxy</button><button class="act" id="edRender">Final export</button>
+<button class="ghost" id="edBatch">Sab format export</button>
+<label class="small"><input type="checkbox" id="edQueue"> Queue me daalo (1-ghanta gap)</label></div>
+<div class="row"><button class="ghost" id="edAutoShort">✂️ Auto Short (lambe video se)</button>
+<button class="ghost" id="edSilence">Silence hatao</button>
+<button class="ghost" id="edCaptions">Hindi auto captions</button>
+<button class="ghost" id="edThumb">Thumbnail banao</button>
+<button class="ghost" id="edSave">Project save</button><button class="ghost" id="edLoad">Projects dekho</button></div>
+<div id="edOut"></div></section>
+
+<section id="tab-suggest" class="tab">
+<p class="small">myai khud check karega — online ho to npm/GitHub/Hacker News/Dev.to (free public sources, source+date ke saath), offline ho to cache + tumhari history. <b>Khud se kuch change/upload nahi hoga</b> — Implement dabane par bhi pehle plan/diff, phir tumhari approval.</p>
+<div class="row"><button class="act" id="sgOnline">🌐 Online check karo</button>
+<button class="ghost" id="sgSelf">🩺 myai self-check</button>
+<button class="ghost" id="sgLocal">💡 Suggestions dekho (offline)</button></div>
+<label class="small"><input type="checkbox" id="sgAuto"> Roz/hafta self-check yaad dilao
+<select id="sgFreq"><option value="daily">Roz</option><option value="weekly">Hafta</option></select></label>
+<div id="sgOut"></div></section>
+
+<section id="tab-pro" class="tab">
+<p class="small">v2.0 — Coding IDE + Video/Image/Social Studio Pro + Model Manager. Har write/install/publish par approval lagega. AI visual asli footage nahi bola jayega.</p>
+<div class="card"><b>💻 Project samjho / Security / XAMPP</b>
+<input type="text" id="proRoot" placeholder="Project folder path (khaali = myai khud)">
+<div class="row"><button class="act" id="proIndex">Project scan karo</button><button class="ghost" id="proSecurity">Security audit</button><button class="ghost" id="proXampp">XAMPP check</button><button class="ghost" id="proDeploy">Hostinger Laravel plan</button></div></div>
+<div class="card"><b>🎬 Storyboard / Long video se Shorts</b>
+<textarea id="proScript" rows="4" placeholder="Script likho — storyboard banega"></textarea>
+<div class="row"><button class="act" id="proStoryboard">Storyboard banao</button></div>
+<input type="text" id="proLongFile" placeholder="Lambe video ka path (Mac par)">
+<div class="row"><button class="ghost" id="proLongShorts">Best Shorts nikalo (9:16)</button></div></div>
+<div class="card"><b>🖼️ Poster / Carousel / Brand Kit</b>
+<input type="text" id="proPosterTitle" placeholder="Poster title (Hindi chalega)">
+<div class="row"><button class="act" id="proPoster">Poster banao</button><button class="ghost" id="proSizes">Sab social sizes dekho</button></div></div>
+<div class="card"><b>🧠 Model Manager (M4 16GB)</b>
+<div class="row"><button class="act" id="proModels">Models + RAM/Disk dekho</button><button class="ghost" id="proSelect">Mere liye sahi model</button></div></div>
+<div id="proOut"></div></section>
+<section id="tab-output" class="tab">
+<p class="small">Jo bhi bane — video, image, audio, post, thumbnail, metadata — sab yahin dikhega. Play/preview/download yahi se, manual folder kholna nahi padega. Naya output bante hi auto-refresh hota hai.</p>
+<div class="row"><input id="outSearch" type="text" placeholder="Naam se search karo…">
+<select id="outType"><option value="all">Sab type</option><option value="video">🎬 Video</option><option value="image">🖼 Image</option><option value="audio">🎙 Audio</option><option value="post">📌 Post/Thumbnail</option><option value="metadata">📄 Metadata</option><option value="other">Other</option></select>
+<input id="outDate" type="date" style="background:var(--card);color:var(--text);border:1px solid #374151;border-radius:12px;padding:11px">
+<button class="ghost" id="outRefresh">Refresh</button>
+<button class="ghost" id="outFinder">Finder me output folder kholo</button></div>
+<div id="outSummary" class="card small">Output load ho raha hai…</div>
+<div class="outtoolbar">
+<label style="margin:0"><input type="checkbox" id="outSelectAll" class="outcheck"> <b>Sab select karo</b></label>
+<button class="danger" id="outBulkDel" disabled>🗑️ Selected delete karo (0)</button>
+<select id="outCleanupKind">
+<option value="7:all">Purane saaf karo: 7 din se purane sab</option>
+<option value="30:all">Purane saaf karo: 30 din se purane sab</option>
+<option value="0:metadata">Sirf metadata (.json/.txt) saaf karo</option>
+<option value="0:test">Sirf test/sample output saaf karo</option>
+<option value="7:metadata">7 din purane metadata</option>
+<option value="30:video">30 din purane video</option>
+</select>
+<button class="warnbtn" id="outCleanup">🧹 Purane output saaf karo</button>
+<button class="ghost" id="outTrashBtn">🗑️ Trash dekho</button>
+<span class="small">Delete karne par file pehle Trash me jati hai — galti ho to restore kar sakte ho. Disk space Trash permanent khaali karne par bachega.</span>
+</div>
+<div id="outTrashBox"></div>
+<div id="outGrid" class="outgrid"></div>
+<div id="outMeta"></div></section>
+
+<section id="tab-health" class="tab"><button class="ghost" id="healthRefresh">Refresh</button><div id="healthOut" class="card small">check ho raha hai…</div></section>
+
+<section id="tab-queue" class="tab"><button class="ghost" id="queueRefresh">Refresh</button> <button class="ghost" id="ytConnect">YouTube connect karo</button> <button class="ghost" id="metaStatus">Instagram/Facebook status</button> <button class="ghost" id="workerRun">Queue worker chalao</button><div id="queueOut"></div></section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const UI_VERSION='2.4.1';const RESTART_MSG='⚠️ Backend purana hai — naya UI chal raha hai par backend purana version hai. Desktop par pehle Stop MyAI.command, phir MyAI.command double-click karke restart karo, phir page refresh karo.';
+function verCmp(a,b){const x=String(a||'0').split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)<(y[i]||0))return -1;if((x[i]||0)>(y[i]||0))return 1;}return 0;}
+function escapeHtml(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+async function api(path,body){const r=await fetch(path,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{});
+const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error((r.status===404?RESTART_MSG:(j.error||('HTTP '+r.status)))+(j.setup?'\n'+j.setup:'')+(j.install?'\n'+j.install.join('\n'):''));return j;}
+function addMsg(log,text,cls){const d=document.createElement('div');d.className='msg '+cls;d.textContent=text;$(log).appendChild(d);d.scrollIntoView({behavior:'smooth'});return d;}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));
+document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+b.classList.add('active');$('tab-'+b.dataset.tab).classList.add('active');
+if(b.dataset.tab==='output')loadOutputs();if(b.dataset.tab==='queue')loadQueue();if(b.dataset.tab==='health')loadHealthTab();if(b.dataset.tab==='tasks')loadTasks();if(b.dataset.tab==='voice')loadVoiceStatus();});
+async function loadHealth(){try{const h=await api('/health');
+if(verCmp(h.version,UI_VERSION)<0){$('status').textContent=RESTART_MSG+' (backend v'+(h.version||'?')+', UI v'+UI_VERSION+')';return;}
+$('status').textContent=h.ollama.reachable?'✅ Offline ready — model: '+(h.ollama.models.join(', ')||'koi model nahi, pull karo'):'⚠️ Ollama band hai — setup dekho';
+}catch(e){$('status').textContent='Backend band hai';}}
+loadHealth();
+async function sendChat(){const m=$('chatInput').value.trim();if(!m)return;$('chatInput').value='';addMsg('chatLog',m,'me');
+const wait=addMsg('chatLog','soch raha hai…','ai');
+try{const r=await api('/chat',{message:m});wait.textContent=r.reply;}catch(e){wait.textContent='⚠️ '+e.message;}}
+$('chatSend').onclick=sendChat;$('chatInput').addEventListener('keydown',e=>{if(e.key==='Enter')sendChat();});
+let recorder=null,chunks=[];
+async function loadVoiceStatus(){try{const v=await api('/voice/status');
+$('voiceStatus').textContent='Sunna (STT): '+(v.stt.status||(v.stt.ready?'✅ offline ready':''))+
+'\nPDF: '+((v.pdf&&v.pdf.status)||'')+
+'\n\nBolna (TTS): '+((v.piper&&v.piper.status)||(v.tts.ready?'✅ ready':'❌'))+
+(v.piper&&v.piper.env&&v.piper.env.note?'\nℹ️ '+v.piper.env.note:'');
+}catch(e){$('voiceStatus').textContent=e.message;}}
+async function voiceReply(text){addMsg('voiceLog',text,'me');const wait=addMsg('voiceLog','soch raha hai…','ai');
+try{const r=await api('/chat',{message:text});wait.textContent=r.reply;
+const t=await fetch('/voice/speak',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:r.reply})});
+if(t.ok){const blob=await t.blob();new Audio(URL.createObjectURL(blob)).play();}
+else{const j=await t.json().catch(()=>({}));addMsg('voiceLog','🔇 Awaz nahi bani: '+(j.error||'')+'\n'+((j.install||[]).join('\n')),'ai');}
+}catch(e){wait.textContent='⚠️ '+e.message;}}
+$('micBtn').onclick=async()=>{
+if(recorder&&recorder.state==='recording'){recorder.stop();return;}
+try{const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+recorder=new MediaRecorder(stream);chunks=[];
+recorder.ondataavailable=e=>chunks.push(e.data);
+recorder.onstop=async()=>{stream.getTracks().forEach(t=>t.stop());
+$('micBtn').textContent='🎙 Bolna shuru karo';$('micBtn').classList.remove('recording');
+const blob=new Blob(chunks,{type:recorder.mimeType||'audio/webm'});
+const wait=addMsg('voiceLog','sun raha hai…','ai');
+try{const fd=new FormData();fd.append('audio',blob,'voice.webm');
+const r=await fetch('/voice/transcribe',{method:'POST',body:fd});const j=await r.json();
+if(!r.ok)throw new Error((j.error||'')+'\n'+((j.install||[]).join('\n')));
+wait.remove();voiceReply(j.text);}catch(e){wait.textContent='⚠️ '+e.message;}};
+recorder.start();$('micBtn').textContent='⏹ Roko';$('micBtn').classList.add('recording');
+}catch(e){addMsg('voiceLog','Mic permission nahi mili: '+e.message,'ai');}};
+$('browserSttBtn').onclick=()=>{const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(!SR){addMsg('voiceLog','Is browser me SpeechRecognition nahi hai. Offline mic button use karo.','ai');return;}
+const rec=new SR();rec.lang='hi-IN';rec.interimResults=false;
+rec.onresult=e=>voiceReply(e.results[0][0].transcript);
+rec.onerror=e=>addMsg('voiceLog','Browser voice error (ye online chalta hai): '+e.error,'ai');
+rec.start();addMsg('voiceLog','(online) sun raha hai… bolo','ai');};
+let currentTask=null;
+$('taskPlan').onclick=async()=>{const t=$('taskInput').value.trim();if(!t)return;
+$('taskOut').innerHTML='<div class="card">Plan ban raha hai…</div>';
+try{const r=await api('/tasks/plan',{task:t});currentTask=r.task;const p=r.task.plan;
+let html='<div class="card"><b>Plan:</b> '+escapeHtml(p.summary||'')+'\n';
+(p.steps||[]).forEach((s,i)=>{html+=(i+1)+'. '+escapeHtml(s.title)+' — '+escapeHtml(s.detail||'')+'\n';});
+html+='</div>';
+if((p.files||[]).length){html+='<div class="card"><b>Files (approval ke baad workspace/ me):</b>\n';
+p.files.forEach((f,i)=>{html+='<label><input type="checkbox" class="taskFile" value="'+i+'" checked> '+escapeHtml(f.path)+'</label>';});html+='</div>';}
+if((p.commands||[]).length){html+='<div class="card"><b>Commands (sirf tick kiye hue chalenge):</b>\n';
+p.commands.forEach((c,i)=>{html+='<label><input type="checkbox" class="taskCmd" value="'+i+'"> <code>'+escapeHtml(c)+'</code></label>';});html+='</div>';}
+html+='<button class="act" id="taskApprove">✅ Approve karke karo</button> <button class="ghost" id="taskReject">Cancel</button><div id="taskResult"></div>';
+$('taskOut').innerHTML=html;
+$('taskReject').onclick=()=>{$('taskOut').innerHTML='<div class="card">Cancel kar diya. Kuch nahi hua.</div>';};
+$('taskApprove').onclick=async()=>{
+const fileIndexes=[...document.querySelectorAll('.taskFile:checked')].map(x=>Number(x.value));
+const commandIndexes=[...document.querySelectorAll('.taskCmd:checked')].map(x=>Number(x.value));
+$('taskResult').innerHTML='<div class="card">Kar raha hai…</div>';
+try{const res=await api('/tasks/'+currentTask.id+'/apply',{approved:true,fileIndexes,commandIndexes});
+$('taskResult').innerHTML='<div class="card">✅ Ho gaya:\n'+escapeHtml(JSON.stringify(res.results,null,2))+'</div>';loadTasks();
+}catch(e){$('taskResult').innerHTML='<div class="card">⚠️ '+escapeHtml(e.message)+'</div>';}};
+}catch(e){$('taskOut').innerHTML='<div class="card">⚠️ '+escapeHtml(e.message)+'</div>';}};
+async function loadTasks(){try{const r=await api('/tasks');
+$('taskHistory').innerHTML=r.tasks.length?r.tasks.map(t=>'<div class="card">'+escapeHtml(t.task)+'\n<span class="small">'+escapeHtml(t.status)+' · '+escapeHtml(t.createdAt)+'</span></div>').join(''):'<div class="card small">Abhi koi task nahi.</div>';
+}catch(e){$('taskHistory').textContent=e.message;}}
+$('shortMake').onclick=async()=>{const topic=$('shortTopic').value.trim();if(!topic)return;
+$('shortOut').innerHTML='<div class="card">Short ban raha hai… thoda time lagega.</div>';
+try{const r=await api('/short',{topic});
+$('shortOut').innerHTML='<div class="card">✅ '+escapeHtml(r.title)+'\nFile: '+escapeHtml(r.video)+'\nQueue time: '+escapeHtml(r.queueItem?r.queueItem.scheduledAt:'-')+'</div>'+outputLinkHtml(r);refreshOutputBadge();
+}catch(e){$('shortOut').innerHTML='<div class="card">⚠️ '+escapeHtml(e.message)+'</div>';}};
+async function loadQueue(){try{const r=await api('/queue');
+$('queueOut').innerHTML=r.queue.length?r.queue.map(q=>'<div class="card">'+escapeHtml(q.title)+'\n<span class="small">'+escapeHtml(q.status)+' · '+escapeHtml(q.scheduledAt)+'</span></div>').join(''):'<div class="card small">Queue khaali hai.</div>';
+}catch(e){$('queueOut').textContent=e.message;}}
+$('queueRefresh').onclick=loadQueue;
+function show(id,obj){$(id).innerHTML='<div class="card">'+escapeHtml(typeof obj==='string'?obj:JSON.stringify(obj,null,2))+'</div>'+outputLinkHtml(obj);}
+function outputLinkHtml(obj){try{const t=typeof obj==='string'?obj:JSON.stringify(obj||{});
+if(/output\/|assets\/generated|\.mp4|\.png|\.wav|\.mp3/.test(t))return '<div class="row"><button class="act" onclick="openOutputTab()">📁 Output me dekho / play karo</button></div>';}catch(e){}return '';}
+$('ragIngest').onclick=async()=>{try{show('ragOut',await api('/rag/ingest',{name:$('ragName').value||'document',text:$('ragText').value}));}catch(e){show('ragOut','⚠️ '+e.message);}};
+$('ragAsk').onclick=async()=>{try{const r=await api('/rag/chat',{question:$('ragQ').value});show('ragOut',(r.answer||r.error||'')+'\n\nSources: '+JSON.stringify(r.sources||[],null,2));}catch(e){show('ragOut','⚠️ '+e.message);}};
+$('imgMake').onclick=async()=>{show('imgOut','Image ban rahi hai… ComfyUI par time lagega.');try{show('imgOut',await api('/image/generate',{topic:$('imgTopic').value}));}catch(e){show('imgOut','⚠️ '+e.message);}};
+$('postMake').onclick=async()=>{try{show('postOut',await api('/post/create',{title:$('postTitle').value,topic:$('postTitle').value,formats:['1:1','4:5','9:16','16:9']}));}catch(e){show('postOut','⚠️ '+e.message);}};
+$('vidMake').onclick=async()=>{show('vidOut','Live moving video ban raha hai… har scene ka clip lag raha hai, time lagega.');try{
+const body={format:$('vidFormat').value,mode:$('vidMode').value,topic:$('vidTopic').value,script:$('vidScript').value||$('vidTopic').value,title:$('vidTopic').value,musicTrackId:$('vidMusic').value||undefined,addToQueue:true,platforms:['youtube','facebook','instagram']};
+show('vidOut',await api('/video/live',body));}catch(e){show('vidOut','⚠️ '+e.message);}};
+$('batchMake').onclick=async()=>{try{show('vidOut',await api('/batch',{templateId:$('batchTpl').value}));}catch(e){show('vidOut','⚠️ '+e.message);}};
+async function loadHealthTab(){try{const h=await api('/health');show('healthOut',h);}catch(e){show('healthOut','⚠️ '+e.message);}}
+$('healthRefresh').onclick=loadHealthTab;
+$('ytConnect').onclick=async()=>{try{const r=await api('/youtube/auth-url');window.open(r.url,'_blank');}catch(e){alert(e.message);}};
+$('workerRun').onclick=async()=>{try{alert(JSON.stringify(await api('/queue/worker/run-once',{}),null,2));loadQueue();}catch(e){alert(e.message);}};
+
+$('metaStatus').onclick=async()=>{try{show('queueOut',await api('/meta/status'));}catch(e){show('queueOut','⚠️ '+e.message);}};
+$('audioSearch').onclick=async()=>{show('audioOut','Openverse par copyright-safe audio dhoondh raha hai…');try{const r=await api('/audio/search?q='+encodeURIComponent($('audioQ').value));
+$('audioOut').innerHTML=(r.results||[]).map((t,i)=>'<div class="card">'+escapeHtml(t.title)+'\n<span class="small">'+escapeHtml(t.author||'')+' · '+escapeHtml(t.licence||t.license||'')+' · '+escapeHtml(t.source||'Openverse')+'</span> <button class="ghost" data-dl="'+i+'">Library me download</button></div>').join('')||'<div class="card">Kuch nahi mila — English keywords try karo.</div>';
+document.querySelectorAll('[data-dl]').forEach(b=>b.onclick=async()=>{try{show('audioOut',await api('/audio/download',{item:r.results[Number(b.dataset.dl)]}));}catch(e){show('audioOut','⚠️ '+e.message);}});}catch(e){show('audioOut','⚠️ '+e.message);}};
+$('audioList').onclick=async()=>{try{const r=await api('/audio/library');show('audioOut',r.tracks.length?r.tracks.map(t=>t.id+' — '+t.title+' ('+(t.licence||'')+')').join('\n'):'Library khaali hai. Online search karke download karo, phir offline chalegi.');}catch(e){show('audioOut','⚠️ '+e.message);}};
+$('visionStatus').onclick=async()=>{try{show('visionOut',await api('/vision/status'));}catch(e){show('visionOut','⚠️ '+e.message);}};
+$('visionAsk').onclick=async()=>{const f=$('visionFile').files[0];if(!f){show('visionOut','Pehle photo chuno.');return;}
+show('visionOut','Photo dekh raha hai… local model par time lagega.');
+const reader=new FileReader();reader.onload=async()=>{try{const r=await api('/vision/analyze',{imageBase64:String(reader.result),mode:$('visionMode').value,prompt:$('visionQ').value});
+show('visionOut',(r.text||r.reply||'')+'\n\nEngine: '+(r.engine||'')+' · Model: '+(r.model||''));}catch(e){show('visionOut','⚠️ '+e.message);}};reader.readAsDataURL(f);};
+$('vsEngines').onclick=async()=>{try{show('vsOut',await api('/voice/studio/engines'));}catch(e){show('vsOut','⚠️ '+e.message);}};
+async function vsPlay(body){show('vsOut','Awaz ban rahi hai…');try{const r=await api(body.text?'/voice/studio/synthesize':'/voice/studio/preview',body);
+show('vsOut','✅ Engine: '+r.engine+' · File: '+r.file+((r.warnings||[]).length?'\n⚠️ '+r.warnings.join('\n'):''));}catch(e){show('vsOut','⚠️ '+e.message);}}
+$('vsPreview').onclick=()=>vsPlay({engine:$('vsEngine').value,language:$('vsLang').value,speed:Number($('vsSpeed').value),pitch:Number($('vsPitch').value)});
+$('vsSpeak').onclick=()=>vsPlay({text:$('vsText').value,engine:$('vsEngine').value,language:$('vsLang').value,speed:Number($('vsSpeed').value),pitch:Number($('vsPitch').value)});
+
+// ---- v1.2 Code Agent ----
+let codeSession=null;
+function codeBody(extra){return Object.assign({project:$('codeProject').value.trim()||'my-project',
+explainLanguage:$('codeLang').value,maxIterations:Number($('codeMaxIter').value)||3},extra||{});}
+function renderSession(session,extra){
+codeSession=session;const out=$('codeOut');let html='';
+if(extra)html+='<div class="card">'+escapeHtml(extra)+'</div>';
+html+='<div class="card"><b>'+escapeHtml(session.kind)+' · '+escapeHtml(session.project)+'</b> — '+escapeHtml(session.status)+
+' · iteration '+session.iteration+'/'+session.maxIterations+' · source: '+escapeHtml(session.source||'')+'\n'+
+escapeHtml(session.summary||'')+(session.note?'\n⚠️ '+escapeHtml(session.note):'')+'\n'+
+(session.steps||[]).map((st,i)=>(i+1)+'. '+escapeHtml(st)).join('\n')+'</div>';
+(session.files||[]).forEach((f,i)=>{html+='<div class="card"><label><input type="checkbox" class="codeFile" value="'+i+'" checked> '+
+escapeHtml(f.path)+(f.isNew?' (nayi file)':' (badlav)')+'</label><pre class="diff">'+escapeHtml(f.diff||'')+'</pre></div>';});
+if((session.commands||[]).length){html+='<div class="card"><b>Commands (sirf tick kiye hue, approval ke baad chalenge):</b>\n'+
+session.commands.map((c,i)=>'<label><input type="checkbox" class="codeCmd" value="'+i+'"> <code>'+escapeHtml(c.command)+'</code> — '+escapeHtml(c.why||'')+'</label>').join('')+'</div>';}
+if((session.dependencies||[]).length){html+='<h3>📦 Nayi library chahiye — approve karo tabhi install hogi</h3>'+session.dependencies.map(depCard).join('');}
+html+='<div class="row"><button class="act" id="codeApply">✅ Approve karke files lagao</button>'+
+'<button class="ghost" id="codeRun">▶️ Tick kiye commands chalao</button>'+
+'<button class="ghost" id="codeStop">⏹ Stop</button></div><div id="codeResult"></div>';
+out.innerHTML=html;bindDeps(out);
+$('codeApply').onclick=async()=>{const fileIndexes=[...document.querySelectorAll('.codeFile:checked')].map(x=>Number(x.value));
+try{const r=await api('/code/sessions/'+codeSession.id+'/apply',{approved:true,fileIndexes});
+$('codeResult').innerHTML='<div class="card">✅ Files lag gayi: '+escapeHtml(r.results.map(x=>x.path).join(', '))+
+'\nJagah: '+escapeHtml(r.projectDir)+'</div>';
+if(r.previewUrl){const fr=$('designPreview');fr.style.display='block';fr.src=r.previewUrl+'?t='+Date.now();}
+codeSession=r.session;}catch(e){$('codeResult').innerHTML='<div class="card">⚠️ '+escapeHtml(e.message)+'</div>';}};
+$('codeRun').onclick=async()=>{const commandIndexes=[...document.querySelectorAll('.codeCmd:checked')].map(x=>Number(x.value));
+if(!commandIndexes.length){alert('Pehle command tick karo');return;}
+$('codeResult').innerHTML='<div class="card">Command chal raha hai…</div>';
+try{const r=await api('/code/sessions/'+codeSession.id+'/run',{approved:true,commandIndexes});
+const log=r.results.map(x=>'$ '+x.command+'\n'+(x.ok?'✅ pass':'❌ fail')+'\n'+(x.stdout||'')+(x.stderr||'')).join('\n\n');
+renderSession(r.session,log+(r.next?'\n\n➡️ '+r.next:'')+(r.done?'\n\n🎉 Sab pass!':''));
+}catch(e){$('codeResult').innerHTML='<div class="card">⚠️ '+escapeHtml(e.message)+'</div>';}};
+$('codeStop').onclick=async()=>{try{const r=await api('/code/sessions/'+codeSession.id+'/stop',{});
+renderSession(r.session,'⏹ Session stop kar diya. Kuch aur nahi hoga.');}catch(e){alert(e.message);}};
+out.scrollIntoView({behavior:'smooth'});}
+async function codeCall(path,body,waitText){$('codeOut').innerHTML='<div class="card">'+escapeHtml(waitText)+'</div>';
+try{const r=await api(path,body);renderSession(r.session,r.next||'');return r;}
+catch(e){$('codeOut').innerHTML='<div class="card">⚠️ '+escapeHtml(e.message)+'</div>';}}
+$('agentPlan').onclick=()=>codeCall('/code/agent/plan',codeBody({instruction:$('agentInstruction').value}),'Agent plan + diff bana raha hai… local model par time lagega.');
+$('designMake').onclick=()=>codeCall('/code/design',codeBody({preset:$('designPreset').value,stack:$('designStack').value,
+name:$('codeProject').value,description:$('designDesc').value,hindi:$('designHindi').checked}),'Layout design ban raha hai…');
+$('designIterate').onclick=()=>codeCall('/code/design/iterate',codeBody({instruction:$('designIterateText').value}),'Badlav ka diff ban raha hai…');
+$('scaffoldMake').onclick=()=>codeCall('/code/scaffold',codeBody({type:$('scaffoldType').value,name:$('codeProject').value,
+description:$('scaffoldDesc').value}),'Project scaffold ban raha hai…');
+$('fixMake').onclick=async()=>{const f=$('fixShot').files[0];
+if(f&&!$('fixErrorText').value.trim()){const reader=new FileReader();
+reader.onload=()=>codeCall('/code/fix',codeBody({imageBase64:String(reader.result)}),'Screenshot padhkar error samajh raha hai…');
+reader.readAsDataURL(f);return;}
+codeCall('/code/fix',codeBody({errorText:$('fixErrorText').value}),'Error ka root cause + fix diff ban raha hai…');};
+$('reviewMake').onclick=async()=>{$('codeOut').innerHTML='<div class="card">Review ho raha hai…</div>';
+try{const pasted=$('reviewCodeText').value.trim();
+const r=await api('/code/review',codeBody(pasted?{code:pasted,fileName:'pasted-code.php'}:{}));
+let html='<div class="card"><b>Review score: '+r.score+'/100</b> · '+r.summary.total+' findings (high '+r.summary.high+
+', medium '+r.summary.medium+', low '+r.summary.low+')\n'+escapeHtml(r.note||'')+'</div>';
+html+=(r.findings||[]).map(f=>'<div class="card finding-'+f.severity+'"><b>'+escapeHtml(f.severity.toUpperCase())+
+'</b> '+escapeHtml(f.file)+':'+f.line+' — '+escapeHtml(f.message)+'\n<span class="small">Fix: '+escapeHtml(f.fix||'')+'</span></div>').join('');
+if(r.modelReview)html+='<div class="card"><b>Model review:</b>\n'+escapeHtml(r.modelReview)+'</div>';
+$('codeOut').innerHTML=html||'<div class="card">Koi problem nahi mili. ✅</div>';
+}catch(e){$('codeOut').innerHTML='<div class="card">⚠️ '+escapeHtml(e.message)+'</div>';}};
+
+// ---- v1.3 Dependency manager ----
+function depCard(p){
+if(!p.package)return '<div class="card">⚠️ '+escapeHtml(p.note||'Package naam pakka nahi pata')+'\n'+escapeHtml(p.evidence||'')+'</div>';
+let h='<div class="card" id="dep-'+p.id+'"><b>📦 '+escapeHtml(p.package)+'@'+escapeHtml(p.version)+'</b> ('+escapeHtml(p.ecosystem)+(p.dev?', dev only':'')+') — '+escapeHtml(p.status)+'\n'+
+escapeHtml(p.explanation||p.why||'')+'\nKyun: '+escapeHtml(p.why||'')+'\nLicence: '+escapeHtml(p.licence||'')+' · Size approx: '+escapeHtml(p.sizeApprox||'')+
+(p.from&&p.from.length?'\nKahan mila: '+escapeHtml(p.from.join(', ')):'')+
+(p.alreadyInstalled?'\nℹ️ '+escapeHtml(p.alreadyInstalled.note):'')+
+((p.alternatives||[]).length?'\nAlternative: '+p.alternatives.map(a=>escapeHtml(a.name)+' — '+escapeHtml(a.note)).join('; '):'')+
+((p.warnings||[]).length?'\n'+p.warnings.map(w=>escapeHtml(w)).join('\n'):'')+
+'\nCommand: <code>'+escapeHtml(p.command||'')+'</code>\nRollback: <code>'+escapeHtml(p.rollback||'')+'</code>';
+if(p.status==='pending-approval'||p.status==='queued-online'||p.status==='failed'){
+h+='\n<div class="row"><button class="act depApprove" data-id="'+p.id+'" data-extra="'+(p.needsExtraApproval?'1':'')+'">✅ Approve install</button>'+
+'<button class="ghost depReject" data-id="'+p.id+'">❌ Reject</button>'+
+'<button class="ghost depDry" data-id="'+p.id+'">Dry-run dekho</button></div>';}
+if(p.status==='installed')h+='\n<div class="row"><button class="ghost depRemove" data-id="'+p.id+'">🗑 Remove karo (rollback)</button></div>';
+return h+'<div class="depResult"></div></div>';}
+function bindDeps(container){
+container.querySelectorAll('.depApprove').forEach(b=>b.onclick=async()=>{
+let extra=false;
+if(b.dataset.extra){extra=confirm('⚠️ Is package par shak/typosquat warning hai. Naam pakka check kar liya? Extra approval du?');
+if(!extra)return;}
+const box=b.closest('.card').querySelector('.depResult');
+box.innerHTML='<div class="card">Download + install ho raha hai… live log aayega.</div>';
+try{const r=await api('/code/deps/install',{requestId:b.dataset.id,approved:true,extraApproval:extra});
+box.innerHTML='<div class="card">'+escapeHtml(r.note||'')+'\n<pre class="diff">'+escapeHtml((r.log||[]).join('\n'))+'</pre></div>';
+}catch(e){box.innerHTML='<div class="card">⚠️ '+escapeHtml(e.message)+'</div>';}});
+container.querySelectorAll('.depReject').forEach(b=>b.onclick=async()=>{
+try{const r=await api('/code/deps/'+b.dataset.id+'/reject',{});
+b.closest('.card').querySelector('.depResult').innerHTML='<div class="card">'+escapeHtml(r.note)+'</div>';
+}catch(e){alert(e.message);}});
+container.querySelectorAll('.depDry').forEach(b=>b.onclick=async()=>{
+try{const r=await api('/code/deps/install',{requestId:b.dataset.id,approved:true,dryRun:true,extraApproval:true});
+b.closest('.card').querySelector('.depResult').innerHTML='<div class="card">Dry-run command: <code>'+escapeHtml(r.command)+'</code>\n'+escapeHtml(r.note)+'</div>';
+}catch(e){alert(e.message);}});
+container.querySelectorAll('.depRemove').forEach(b=>b.onclick=async()=>{
+if(!confirm('Package remove karu?'))return;
+try{const r=await api('/code/deps/uninstall',{requestId:b.dataset.id,approved:true});
+b.closest('.card').querySelector('.depResult').innerHTML='<div class="card">'+escapeHtml(r.note)+'</div>';
+}catch(e){alert(e.message);}});}
+function renderDeps(list,target){
+const el=$(target||'depsOut');
+el.innerHTML=(list&&list.length)?list.map(depCard).join(''):'<div class="card">Koi missing library nahi mili. ✅</div>';
+bindDeps(el);}
+$('depsScan').onclick=async()=>{$('depsOut').innerHTML='<div class="card">Project scan ho raha hai…</div>';
+try{const r=await api('/code/deps/scan',codeBody({}));
+renderDeps(r.proposals);$('depsOut').insertAdjacentHTML('afterbegin','<div class="card">'+escapeHtml(r.note)+' ('+r.filesScanned+' files scan hue)</div>');
+}catch(e){$('depsOut').innerHTML='<div class="card">⚠️ '+escapeHtml(e.message)+'</div>';}};
+$('depPropose').onclick=async()=>{const name=$('depName').value.trim();if(!name){alert('Package naam likho');return;}
+try{const r=await api('/code/deps/propose',codeBody({ecosystem:$('depEco').value,package:name,dev:$('depDev').checked}));
+renderDeps([r.proposal]);}catch(e){$('depsOut').innerHTML='<div class="card">⚠️ '+escapeHtml(e.message)+'</div>';}};
+$('depsHistory').onclick=async()=>{try{const r=await api('/code/deps?project='+encodeURIComponent($('codeProject').value.trim()||'my-project'));
+let h='<div class="card"><b>Queue (net aane par install):</b> '+(r.queued.length?r.queued.map(q=>escapeHtml(q.package)).join(', '):'khaali')+
+(r.queued.length?'\n<div class="row"><button class="act" id="depsRetry">▶️ Ab install karo (approve)</button></div>':'')+'</div>';
+h+=(r.history||[]).slice(0,15).map(x=>'<div class="card">'+escapeHtml(x.at||'')+' · '+escapeHtml(x.action||'install')+' <b>'+escapeHtml(x.package)+'</b> ('+escapeHtml(x.ecosystem)+') — '+(x.ok?'✅':'❌ '+escapeHtml(x.status||''))+
+'\n<code>'+escapeHtml(x.command||'')+'</code>'+(x.verify?'\n'+escapeHtml(x.verify):'')+(x.audit?'\n'+escapeHtml(x.audit):'')+'</div>').join('');
+$('depsOut').innerHTML=h||'<div class="card">Abhi koi install history nahi.</div>';
+const rb=$('depsRetry');if(rb)rb.onclick=async()=>{rb.textContent='Install ho raha hai…';
+try{const rr=await api('/code/deps/retry-queued',{approved:true});
+$('depsOut').innerHTML='<div class="card">'+escapeHtml(rr.note)+'</div>'+rr.results.map(x=>'<div class="card">'+escapeHtml(x.note||'')+'</div>').join('');
+}catch(e){alert(e.message);}};
+}catch(e){$('depsOut').innerHTML='<div class="card">⚠️ '+escapeHtml(e.message)+'</div>';}};
+
+/* ---- Video Editor ---- */
+let edProject={name:'Mera Video',format:'9:16',fillMode:'blur',clips:[],texts:[],subtitles:[],audio:{normalize:true}};
+let edPlan=null;
+function edSync(){edProject.name=$('edName').value||'Mera Video';edProject.format=$('edFormat').value;edProject.fillMode=$('edFill').value;}
+function edRenderTimeline(){
+  if(!edProject.clips.length){$('edTimeline').innerHTML='<div class="card small">Timeline khaali hai — upar se clip/photo jodo.</div>';return;}
+  $('edTimeline').innerHTML=edProject.clips.map((c,i)=>
+   '<div class="card"><b>'+(i+1)+'. '+escapeHtml((c.src||'').split('/').pop())+'</b> ('+escapeHtml(c.type||'video')+')'+
+   '<div class="row"><label class="small">Trim start <input type="number" step="0.1" min="0" value="'+(c.trimStart||0)+'" data-ed="trimStart" data-i="'+i+'" style="width:70px"></label>'+
+   '<label class="small">Trim end <input type="number" step="0.1" min="0" value="'+(c.trimEnd==null?'':c.trimEnd)+'" placeholder="poora" data-ed="trimEnd" data-i="'+i+'" style="width:70px"></label>'+
+   '<label class="small">Speed <input type="number" step="0.25" min="0.25" max="4" value="'+(c.speed||1)+'" data-ed="speed" data-i="'+i+'" style="width:60px"></label>'+
+   '<button class="ghost" data-edop="up" data-i="'+i+'">↑</button><button class="ghost" data-edop="down" data-i="'+i+'">↓</button>'+
+   '<button class="ghost" data-edop="dup" data-i="'+i+'">Duplicate</button><button class="ghost" data-edop="split" data-i="'+i+'">Split</button>'+
+   '<button class="ghost" data-edop="del" data-i="'+i+'">Delete</button></div></div>').join('');
+  document.querySelectorAll('[data-ed]').forEach(inp=>inp.onchange=()=>{const c=edProject.clips[Number(inp.dataset.i)];
+    c[inp.dataset.ed]=inp.value===''?null:Number(inp.value);});
+  document.querySelectorAll('[data-edop]').forEach(b=>b.onclick=async()=>{const i=Number(b.dataset.i);const c=edProject.clips[i];
+    const op=b.dataset.edop==='del'?{type:'delete',clipId:c.id}:b.dataset.edop==='dup'?{type:'duplicate',clipId:c.id}
+      :b.dataset.edop==='up'?{type:'move',clipId:c.id,toIndex:Math.max(0,i-1)}
+      :b.dataset.edop==='down'?{type:'move',clipId:c.id,toIndex:i+1}
+      :{type:'split',clipId:c.id,atSecond:Number(prompt('Kitne second par kaatu?','2')||2)};
+    try{const r=await api('/editor/timeline',{project:edProject,op,save:false});edProject=r.project;edRenderTimeline();
+      $('edOut').innerHTML='<div class="card">Timeline: '+edProject.clips.length+' clips, kul ~'+(r.duration||'?')+' second</div>';}
+    catch(e){alert(e.message);}});
+}
+function edShow(r){$('edOut').innerHTML='<div class="card">'+escapeHtml(JSON.stringify(r,null,2))+'</div>';}
+$('edImport').onclick=async()=>{const files=[...$('edFile').files];if(!files.length){alert('Pehle file chuno');return;}
+  $('edOut').innerHTML='<div class="card">Import ho raha hai…</div>';
+  try{for(const f of files){const r=await fetch('/editor/upload?name='+encodeURIComponent(f.name),{method:'POST',body:f});
+    const j=await r.json();if(!r.ok)throw new Error(j.error||'upload fail');
+    if(j.asset.type==='audio'){edProject.audio.music={src:j.asset.src,volume:0.35,duck:true};}
+    else edProject.clips.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),src:j.asset.src,type:j.asset.type,duration:j.asset.type==='image'?4:null});}
+    edRenderTimeline();$('edOut').innerHTML='<div class="card">✅ '+files.length+' file timeline me jud gayi.</div>';}
+  catch(e){$('edOut').innerHTML='<div class="card">⚠️ '+escapeHtml(e.message)+'</div>';}};
+$('edImportPath').onclick=async()=>{try{const r=await api('/editor/import',{filePath:$('edPath').value.trim()});
+  edProject.clips.push({id:Date.now().toString(36),src:r.asset.src,type:r.asset.type,duration:r.asset.type==='image'?4:null});
+  edRenderTimeline();}catch(e){alert(e.message);}};
+$('edApplyStyle').onclick=()=>{edProject.clips.forEach((c,i)=>{c.effects={...(c.effects||{}),filter:$('edFilter').value,vignette:true};
+  if(i)c.transition={type:$('edTransition').value,duration:0.5};});$('edOut').innerHTML='<div class="card">✅ Filter + transition sab clips par lag gaya.</div>';};
+$('edAddTitle').onclick=()=>{if(!$('edTitle').value.trim())return;
+  edProject.texts.push({text:$('edTitle').value.trim(),style:'hook',start:0,duration:3.5,animation:'slide'});
+  $('edOut').innerHTML='<div class="card">✅ Title lag gaya (pehle 3.5 second).</div>';};
+$('edNlPlan').onclick=async()=>{try{edSync();const r=await api('/editor/nl/plan',{instruction:$('edNl').value,project:edProject});
+  edPlan=r.plan;$('edPlan').innerHTML='<div class="card"><b>Edit plan ('+escapeHtml(r.plan.source)+'):</b>\n'+
+   r.plan.actions.map(a=>'• '+escapeHtml(a.label||a.type)).join('\n')+
+   (r.plan.notes&&r.plan.notes.length?'\n'+r.plan.notes.map(escapeHtml).join('\n'):'')+
+   '\n<div class="row"><button class="act" id="edNlApply">✅ Approve karke render karo</button></div></div>';
+  $('edNlApply').onclick=async()=>{$('edOut').innerHTML='<div class="card">Render ho raha hai…</div>';
+    try{edShow(await api('/editor/nl/apply',{project:edProject,plan:edPlan,approved:true}));}
+    catch(e){$('edOut').innerHTML='<div class="card">⚠️ '+escapeHtml(e.message)+'</div>';}};}
+  catch(e){alert(e.message);}};
+$('edPreview').onclick=async()=>{try{edSync();$('edOut').innerHTML='<div class="card">Preview ban raha hai…</div>';
+  edShow(await api('/editor/preview',{project:edProject}));}catch(e){alert(e.message);}};
+$('edRender').onclick=async()=>{try{edSync();$('edOut').innerHTML='<div class="card">Final export ho raha hai… bade video me time lagega.</div>';
+  edShow(await api('/editor/render',{project:edProject,preset:$('edPreset').value,crf:Number($('edCrf').value),addToQueue:$('edQueue').checked}));}
+  catch(e){$('edOut').innerHTML='<div class="card">⚠️ '+escapeHtml(e.message)+'</div>';}};
+$('edBatch').onclick=async()=>{try{edSync();$('edOut').innerHTML='<div class="card">Sab format export ho rahe hain…</div>';
+  edShow(await api('/editor/batch-export',{project:edProject}));}catch(e){alert(e.message);}};
+async function edFirstClip(path,body){if(!edProject.clips.length){alert('Pehle timeline me clip jodo');return;}
+  $('edOut').innerHTML='<div class="card">Kaam ho raha hai…</div>';
+  try{edShow(await api(path,{file:edProject.clips[0].src,...body}));}
+  catch(e){$('edOut').innerHTML='<div class="card">⚠️ '+escapeHtml(e.message)+'</div>';}}
+$('edAutoShort').onclick=()=>edFirstClip('/editor/auto-short',{maxDuration:55,hookText:$('edTitle').value||undefined});
+$('edSilence').onclick=()=>edFirstClip('/editor/silence',{remove:true});
+$('edCaptions').onclick=async()=>{if(!edProject.clips.length){alert('Pehle clip jodo');return;}
+  try{const r=await api('/editor/captions',{file:edProject.clips[0].src,language:'hi'});
+    edProject.subtitles=r.subtitles;edProject.burnSubtitles=true;edShow(r);}
+  catch(e){$('edOut').innerHTML='<div class="card">⚠️ '+escapeHtml(e.message)+'</div>';}};
+$('edThumb').onclick=()=>edFirstClip('/editor/thumbnail',{title:$('edTitle').value||edProject.name});
+$('edSave').onclick=async()=>{try{edSync();const r=await api('/editor/projects',{project:edProject});edProject=r.project;
+  $('edOut').innerHTML='<div class="card">✅ Project save ho gaya: '+escapeHtml(r.project.id)+'</div>';}catch(e){alert(e.message);}};
+$('edLoad').onclick=async()=>{try{const r=await api('/editor/projects');
+  $('edOut').innerHTML=r.projects.length?r.projects.map(p=>'<div class="card"><b>'+escapeHtml(p.name)+'</b> · '+escapeHtml(p.format)+' · '+(p.clips||[]).length+' clips <button class="ghost" data-loadproj="'+escapeHtml(p.id)+'">Kholo</button></div>').join('')
+   :'<div class="card">Koi save project nahi hai.</div>';
+  document.querySelectorAll('[data-loadproj]').forEach(b=>b.onclick=async()=>{
+    const rr=await api('/editor/projects/'+b.dataset.loadproj);edProject=rr.project;
+    $('edName').value=edProject.name;$('edFormat').value=edProject.format;edRenderTimeline();});}
+  catch(e){alert(e.message);}};
+edRenderTimeline();
+/* ---- Suggestions ---- */
+function sgRender(list){
+  $('sgOut').innerHTML=list.length?list.map((s,i)=>'<div class="card"><b>'+(s.category==='video'?'🎬':'💻')+' '+escapeHtml(s.title)+'</b>\n'+
+   escapeHtml(s.why)+'\n<span class="small">Mehnat: '+escapeHtml(s.effort||'')+' · Fayda: '+escapeHtml(s.benefit||'')+
+   ' · Source: '+(s.sourceUrl?'<a href="'+escapeHtml(s.sourceUrl)+'" target="_blank">'+escapeHtml(s.source)+'</a>':escapeHtml(s.source))+
+   ' · '+escapeHtml(String(s.date||'').slice(0,10))+'</span>\n<div class="row"><button class="act" data-sgimpl="'+i+'">▶️ Implement karo (pehle plan)</button></div></div>').join('')
+   :'<div class="card">Abhi koi suggestion nahi — online check karo.</div>';
+  document.querySelectorAll('[data-sgimpl]').forEach(b=>b.onclick=async()=>{
+    b.textContent='Plan ban raha hai…';
+    try{const r=await api('/suggest/implement',{suggestion:list[Number(b.dataset.sgimpl)],project:$('codeProject').value.trim()||'my-project'});
+      $('sgOut').insertAdjacentHTML('afterbegin','<div class="card">✅ Plan taiyaar — '+escapeHtml(r.next||'')+'\n'+escapeHtml(JSON.stringify(r.session||r.proposal||r.plan||{},null,2).slice(0,3000))+'</div>');}
+    catch(e){alert(e.message);}b.textContent='▶️ Implement karo (pehle plan)';});
+}
+$('sgOnline').onclick=async()=>{$('sgOut').innerHTML='<div class="card">Online check ho raha hai (npm/GitHub/HN/Dev.to)…</div>';
+  try{const r=await api('/suggest/online-check',{});sgRender(r.suggestions);
+    $('sgOut').insertAdjacentHTML('afterbegin','<div class="card">'+(r.online.online?'✅ Online check ho gaya':'⚠️ Net nahi mila — cache/local suggestions dikha raha hoon')+
+     ' · '+escapeHtml(r.online.youtubeNote||'')+'</div>');}
+  catch(e){$('sgOut').innerHTML='<div class="card">⚠️ '+escapeHtml(e.message)+'</div>';}};
+$('sgSelf').onclick=async()=>{try{const r=await api('/suggest/self-check');
+  $('sgOut').innerHTML='<div class="card"><b>🩺 myai self-check</b>\n'+r.checks.map(c=>(c.ok?'✅':'⚠️')+' '+escapeHtml(c.name)+': '+escapeHtml(String(c.value))+(c.suggestion?'\n   → '+escapeHtml(c.suggestion):'')).join('\n')+'</div>';}
+  catch(e){alert(e.message);}};
+$('sgLocal').onclick=async()=>{try{const r=await api('/suggest');sgRender(r.suggestions);}catch(e){alert(e.message);}};
+$('sgAuto').onchange=async()=>{await api('/suggest/settings',{enabled:$('sgAuto').checked,frequency:$('sgFreq').value});};
+$('sgFreq').onchange=async()=>{await api('/suggest/settings',{enabled:$('sgAuto').checked,frequency:$('sgFreq').value});};
+
+/* ---- Auto Video (script-to-video, unlimited) ---- */
+let autoPoll=null;
+function autoBody(extra){return Object.assign({topic:$('autoTopic').value.trim(),script:$('autoScript').value.trim(),
+mode:$('autoMode').value,format:$('autoFormat').value,formats:$('autoAllFormats').checked?['9:16','16:9','1:1','4:5']:[$('autoFormat').value],
+grade:$('autoGrade').value||undefined,transition:$('autoTransition').value,captionAnimation:$('autoCaptionAnim').value,
+allowOnline:$('autoOnline').checked,addToQueue:$('autoQueue').checked,platforms:['youtube','facebook','instagram']},extra||{});}
+function autoRenderJob(j){const bar='█'.repeat(Math.round((j.percent||0)/5))+'░'.repeat(20-Math.round((j.percent||0)/5));
+return '<div class="card"><b>'+escapeHtml(j.topic||j.id)+'</b> — '+escapeHtml(j.status)+' · '+(j.percent||0)+'%\n'+bar+'\n'+
+escapeHtml(j.progressMessage||'')+(j.output?'\n✅ File: '+escapeHtml(j.output):'')+(j.thumbnail?'\n🖼️ Thumbnail: '+escapeHtml(j.thumbnail):'')+
+(j.queueItem?'\n⏰ Queue: '+escapeHtml(j.queueItem.scheduledAt):'')+(j.error?'\n⚠️ '+escapeHtml(j.error):'')+
+(j.status==='failed'?'\n<button class="ghost" data-autoretry="'+j.id+'">↻ Retry (resume)</button>':'')+'</div>';}
+async function autoLoadJobs(){try{const r=await api('/video/auto/jobs');
+$('autoOut').innerHTML=r.jobs.length?r.jobs.slice(0,20).map(autoRenderJob).join(''):'<div class="card small">Abhi koi auto video job nahi.</div>';
+document.querySelectorAll('[data-autoretry]').forEach(b=>b.onclick=async()=>{await api('/video/auto/jobs/'+b.dataset.autoretry+'/retry',{});autoStartPoll();});
+const active=r.jobs.some(j=>j.status==='running'||j.status==='queued');
+if(!active&&autoPoll){clearInterval(autoPoll);autoPoll=null;}
+}catch(e){$('autoOut').innerHTML='<div class="card">⚠️ '+escapeHtml(e.message)+'</div>';}}
+function autoStartPoll(){autoLoadJobs();if(autoPoll)clearInterval(autoPoll);autoPoll=setInterval(autoLoadJobs,2500);}
+$('autoMake').onclick=async()=>{try{const b=autoBody();if(!b.topic&&!b.script){alert('Topic ya script do');return;}
+await api('/video/auto',b);autoStartPoll();}catch(e){alert(e.message);}};
+$('autoBatchMake').onclick=async()=>{try{const topicsText=$('autoBatch').value.trim();if(!topicsText){alert('Batch topics likho');return;}
+await api('/video/auto/batch',autoBody({topicsText,topic:undefined,script:undefined}));autoStartPoll();}catch(e){alert(e.message);}};
+$('autoJobsBtn').onclick=autoLoadJobs;
+$('autoLimits').onclick=async()=>{try{show('autoOut',await api('/limits/audit'));}catch(e){alert(e.message);}};
+
+
+/* ---- Studio Pro v2 ---- */
+async function proShow(promise){$('proOut').innerHTML='<div class="card">Kaam ho raha hai…</div>';
+ try{const r=await promise;$('proOut').innerHTML='<div class="card"><pre style="white-space:pre-wrap">'+escapeHtml(JSON.stringify(r,null,2).slice(0,6000))+'</pre></div>';}
+ catch(e){$('proOut').innerHTML='<div class="card">⚠️ '+escapeHtml(e.message)+'</div>';}}
+$('proIndex').onclick=()=>proShow(api('/ide/index',{root:$('proRoot').value.trim()||undefined}));
+$('proSecurity').onclick=()=>proShow(api('/ide/security',{root:$('proRoot').value.trim()||undefined}));
+$('proXampp').onclick=()=>proShow(api('/ide/xampp'));
+$('proDeploy').onclick=()=>proShow(api('/ide/deploy',{type:'hostinger-laravel'}));
+$('proStoryboard').onclick=()=>proShow(api('/studio/storyboard',{script:$('proScript').value}));
+$('proLongShorts').onclick=()=>proShow(api('/studio/long-to-shorts',{file:$('proLongFile').value.trim(),count:5}));
+$('proPoster').onclick=()=>proShow(api('/studio/poster',{title:$('proPosterTitle').value.trim()||'Dewas ki khaas jhalak',template:'motivational'}));
+$('proSizes').onclick=()=>proShow(api('/studio/social-sizes'));
+$('proModels').onclick=()=>proShow(api('/models'));
+$('proSelect').onclick=()=>proShow(api('/models/select',{task:'chat'}));
+
+/* ---- 📁 Output library ---- */
+let outKnownTotal=null,outTimer=null,outItems=[],outSelected=new Set();
+function fmtBytes(b){if(!b)return '0 MB';const u=['B','KB','MB','GB'];let i=0;while(b>=1024&&i<3){b/=1024;i++;}
+ return (Math.round(b*10)/10)+' '+u[i];}
+function outSelInfo(){const sel=outItems.filter(i=>outSelected.has(i.id));
+ return {sel,count:sel.length,bytes:sel.reduce((a,i)=>a+i.sizeBytes,0)};}
+function refreshBulkBtn(){const x=outSelInfo();const b=$('outBulkDel');
+ b.disabled=!x.count;b.textContent='🗑️ Selected delete karo ('+x.count+(x.count?' · '+fmtBytes(x.bytes):'')+')';
+ const all=$('outSelectAll');all.checked=outItems.length>0&&x.count===outItems.length;}
+function openOutputTab(){document.querySelector('nav button[data-tab="output"]').click();}
+window.openOutputTab=openOutputTab;
+async function loadOutputs(){
+ const q=$('outSearch').value.trim(),type=$('outType').value,date=$('outDate').value;
+ try{const r=await api('/output/list?type='+encodeURIComponent(type)+'&q='+encodeURIComponent(q)+'&date='+encodeURIComponent(date));
+ outKnownTotal=r.total;outItems=r.items;
+ outSelected=new Set([...outSelected].filter(id=>r.items.some(i=>i.id===id)));
+ $('outputTabBtn').textContent='📁 Output ('+r.total+')';
+ $('outSummary').textContent='Kul '+r.total+' output ('+fmtBytes(r.totalBytes)+') · dikh rahe '+r.shown+' · '+
+  Object.entries(r.counts||{}).map(([k,v])=>k+': '+v).join(' · ')+
+  (r.trash?' · 🗑️ Trash me '+r.trash.count+' file ('+fmtBytes(r.trash.totalBytes)+')':'')+
+  (r.disk?' · Disk free: '+fmtBytes(r.disk.freeBytes):'')+
+  (r.latestAt?' · sabse naya: '+new Date(r.latestAt).toLocaleString():'');
+ $('outTrashBtn').textContent='🗑️ Trash dekho'+(r.trash&&r.trash.count?' ('+r.trash.count+')':'');
+ $('outGrid').innerHTML=r.items.length?r.items.map(i=>{
+  let media='';
+  if(i.type==='video')media='<video controls preload="metadata" src="'+i.url+'"></video>';
+  else if(i.type==='audio')media='<audio controls preload="metadata" src="'+i.url+'"></audio>';
+  else if(i.previewable)media='<img loading="lazy" src="'+i.url+'" alt="">';
+  return '<div class="outcard'+(outSelected.has(i.id)?' selected':'')+'">'+
+  '<label style="margin:0 0 8px"><input type="checkbox" class="outcheck" data-outcheck="'+i.id+'"'+(outSelected.has(i.id)?' checked':'')+'> Select karo</label>'+
+  media+'<div style="margin-top:8px;word-break:break-all"><b>'+escapeHtml(i.name)+'</b></div>'+
+  '<div class="small">'+escapeHtml(i.type)+' · '+i.sizeMB+' MB · '+new Date(i.modifiedAt).toLocaleString()+'<br>'+escapeHtml(i.folder)+'</div>'+
+  '<div class="outbtns"><a href="'+i.url+'" target="_blank">Kholo</a><a href="'+i.downloadUrl+'">⬇ Download</a>'+
+  '<button data-outmeta="'+i.id+'">Metadata</button><button data-outfinder="'+i.id+'">Finder</button>'+
+  '<button class="delbtn" data-outdel="'+i.id+'" data-name="'+escapeHtml(i.name)+'" data-size="'+i.sizeBytes+'">🗑️ Delete karo</button></div></div>';}).join('')
+  :'<div class="card">Is filter me koi output nahi. Kuch banao, yahin dikhega.</div>';
+ document.querySelectorAll('[data-outmeta]').forEach(b=>b.onclick=async()=>{try{const m=await api('/output/meta/'+b.dataset.outmeta);
+  $('outMeta').innerHTML='<div class="card"><b>Metadata / source report — '+escapeHtml(m.name)+'</b>\n'+
+  escapeHtml(m.siblings.length?m.siblings.map(x=>'--- '+x.name+' ---\n'+x.content).join('\n\n'):m.note)+'</div>';
+  $('outMeta').scrollIntoView({behavior:'smooth'});}catch(e){alert(e.message);}});
+ document.querySelectorAll('[data-outfinder]').forEach(b=>b.onclick=async()=>{
+  if(!confirm('Finder me ye file dikhau?'))return;
+  try{await api('/output/open-finder',{id:b.dataset.outfinder,approved:true});}catch(e){alert(e.message);}});
+ document.querySelectorAll('[data-outcheck]').forEach(c=>c.onchange=()=>{
+  if(c.checked)outSelected.add(c.dataset.outcheck);else outSelected.delete(c.dataset.outcheck);
+  c.closest('.outcard').classList.toggle('selected',c.checked);refreshBulkBtn();});
+ document.querySelectorAll('[data-outdel]').forEach(b=>b.onclick=async()=>{
+  if(!confirm('🗑️ Delete karu?\n\nFile: '+b.dataset.name+'\nSize: '+fmtBytes(Number(b.dataset.size))+
+   '\n\nFile Trash me jayegi — galti ho to Trash se restore kar sakte ho.'))return;
+  try{const r=await fetch('/output/'+b.dataset.outdel,{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({confirm:true})});
+  const j=await r.json();if(!r.ok)throw new Error(r.status===404?RESTART_MSG:(j.error||r.status));
+  outSelected.delete(b.dataset.outdel);loadOutputs();}catch(e){alert(e.message);}});
+ refreshBulkBtn();
+ }catch(e){$('outSummary').textContent='⚠️ '+e.message;}
+}
+$('outSelectAll').onchange=()=>{outSelected=$('outSelectAll').checked?new Set(outItems.map(i=>i.id)):new Set();loadOutputs();};
+$('outBulkDel').onclick=async()=>{const x=outSelInfo();if(!x.count)return;
+ const names=x.sel.slice(0,8).map(i=>'• '+i.name).join('\n')+(x.count>8?'\n…aur '+(x.count-8)+' file':'');
+ if(!confirm('🗑️ '+x.count+' file delete karu? ('+fmtBytes(x.bytes)+')\n\n'+names+
+  '\n\nSab Trash me jayengi — restore ho sakega.'))return;
+ try{const r=await api('/output/bulk-delete',{ids:x.sel.map(i=>i.id),confirm:true});
+  outSelected.clear();alert('✅ '+r.count+' file Trash me gayi'+(r.failed&&r.failed.length?' · '+r.failed.length+' fail hui':'')+
+   '\nDisk space bachana hai to Trash khaali (permanent delete) karo.');
+  loadOutputs();}catch(e){alert(e.message);}};
+$('outCleanup').onclick=async()=>{const [days,type]=$('outCleanupKind').value.split(':');
+ try{const prev=await api('/output/cleanup-preview?days='+days+'&type='+type);
+  if(!prev.count){alert('Is filter me koi purana output nahi mila. Kuch delete nahi hua.');return;}
+  const names=prev.items.slice(0,8).map(i=>'• '+i.name).join('\n')+(prev.count>8?'\n…aur '+(prev.count-8)+' file':'');
+  if(!confirm('🧹 Purane output saaf karu?\n\n'+prev.count+' file · '+fmtBytes(prev.totalBytes)+' jagah ghiri hai\n\n'+names+
+   '\n\nSab Trash me jayengi (restore possible). Disk space asal me Trash permanent khaali karne par bachega: '+fmtBytes(prev.totalBytes)))return;
+  const r=await api('/output/cleanup',{olderThanDays:Number(days),type,confirm:true});
+  alert('✅ '+r.count+' file Trash me gayi ('+fmtBytes(r.totalBytes)+').\nSpace bachana hai to 🗑️ Trash dekho → Trash permanent khaali karo.');
+  loadOutputs();}catch(e){alert(e.message);}};
+async function loadTrash(){try{const r=await api('/output/trash');
+ $('outTrashBox').innerHTML='<div class="card"><b>🗑️ Trash — '+r.count+' file · '+fmtBytes(r.totalBytes)+'</b>\n'+
+  escapeHtml(r.note)+'\n'+(r.items.length?r.items.map(x=>
+   '<div style="margin:10px 0"><b>'+escapeHtml(x.name)+'</b> <span class="small">'+fmtBytes(x.sizeBytes)+' · delete: '+
+   new Date(x.deletedAt).toLocaleString()+'<br>'+escapeHtml(x.originalRel)+'</span><div class="outbtns">'+
+   '<button data-restore="'+x.trashId+'">♻️ Restore karo</button>'+
+   '<button data-permdel="'+x.trashId+'" data-name="'+escapeHtml(x.name)+'" data-size="'+x.sizeBytes+
+   '" style="background:#dc2626;color:#fff;border:0;font-weight:700">🗑️ Permanent delete</button></div></div>').join('')
+   :'Trash khaali hai.')+
+  (r.items.length?'<div class="outbtns"><button id="outEmptyTrash" style="background:#dc2626;color:#fff;border:0;font-weight:800;padding:12px">🗑️ Poora Trash permanent khaali karo ('+fmtBytes(r.totalBytes)+' bachega)</button></div>':'')+
+  '</div>';
+ document.querySelectorAll('[data-restore]').forEach(b=>b.onclick=async()=>{
+  try{const j=await api('/output/trash/restore',{trashId:b.dataset.restore});
+   alert('♻️ Restore ho gaya: '+j.restored);loadOutputs();loadTrash();}catch(e){alert(e.message);}});
+ document.querySelectorAll('[data-permdel]').forEach(b=>b.onclick=async()=>{
+  if(!confirm('⚠️ Permanent delete?\n\nFile: '+b.dataset.name+' ('+fmtBytes(Number(b.dataset.size))+
+   ')\nYe hamesha ke liye udegi, wapas nahi aayegi.'))return;
+  try{const res=await fetch('/output/trash/'+b.dataset.permdel,{method:'DELETE',
+   headers:{'Content-Type':'application/json'},body:JSON.stringify({confirm:true})});
+   const j=await res.json();if(!res.ok)throw new Error(j.error||res.status);
+   loadOutputs();loadTrash();}catch(e){alert(e.message);}});
+ const et=$('outEmptyTrash');if(et)et.onclick=async()=>{
+  if(!confirm('⚠️ Poora Trash permanent khaali karu?\n\n'+r.count+' file · '+fmtBytes(r.totalBytes)+
+   ' disk space bachega.\nYe files wapas nahi aayengi.'))return;
+  try{const j=await api('/output/trash/empty',{confirm:true});
+   alert('✅ Trash khaali — '+fmtBytes(j.freedBytes)+' disk space bach gaya.');
+   loadOutputs();loadTrash();}catch(e){alert(e.message);}};
+ }catch(e){alert(e.message);}}
+$('outTrashBtn').onclick=()=>{const box=$('outTrashBox');
+ if(box.innerHTML){box.innerHTML='';return;} loadTrash();};
+$('outRefresh').onclick=loadOutputs;
+$('outSearch').addEventListener('input',()=>{clearTimeout(outTimer);outTimer=setTimeout(loadOutputs,350);});
+$('outType').onchange=loadOutputs;$('outDate').onchange=loadOutputs;
+$('outFinder').onclick=async()=>{if(!confirm('Finder me output folder kholu?'))return;
+ try{await api('/output/open-finder',{approved:true});}catch(e){alert(e.message);}};
+async function refreshOutputBadge(){try{const r=await api('/output/list');
+ if(outKnownTotal!==null&&r.total>outKnownTotal&&$('tab-output').classList.contains('active'))loadOutputs();
+ outKnownTotal=r.total;$('outputTabBtn').textContent='📁 Output ('+r.total+')';}catch(e){}}
+refreshOutputBadge();setInterval(refreshOutputBadge,5000);
+if(location.hash==='#output')openOutputTab();
+/* Voice test button (Piper) */
+(function(){const b=document.createElement('button');b.className='ghost';b.textContent='🔊 Piper voice test';
+ b.onclick=async()=>{try{const r=await api('/voice/test',{});
+  $('vsOut').innerHTML='<div class="card">✅ Piper test ban gaya: '+escapeHtml(r.file)+'\n<audio controls autoplay src="/output/file/'+btoa(unescape(encodeURIComponent(r.file))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')+'"></audio></div>'+outputLinkHtml(r);
+  refreshOutputBadge();}catch(e){show('vsOut','⚠️ '+e.message);}};
+ const row=document.querySelector('#tab-voice .row');if(row)row.appendChild(b);})();
+</script>
+</body>
+</html>

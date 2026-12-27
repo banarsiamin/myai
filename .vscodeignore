@@ -1,0 +1,7 @@
+.git/**
+data/**
+cache/**
+output/**
+workspace/**
+models/**
+*.zip

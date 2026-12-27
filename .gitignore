@@ -1,0 +1,19 @@
+# myai — badi/local cheezein repo me nahi
+models/
+cache/
+output/
+data/
+queue/
+workspace/
+node_modules/
+.env
+*.onnx
+*.onnx.json
+*.bin
+*.gguf
+*.mp4
+*.zip
+*.vsix
+.DS_Store
+config/client_secret.json
+config/token.json
